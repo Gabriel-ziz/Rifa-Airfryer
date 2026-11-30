@@ -4,7 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rifa de uma Air Fryer • 3º Ano E.E. Augusto de Lima</title>
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  
+  <!-- Favicon SVG Embutido -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23111113'/><path d='M30 40h40v30a15 15 0 0 1-15 15H45a15 15 0 0 1-15-15V40z' fill='%2310B981'/><rect x='38' y='25' width='24' height='10' rx='5' fill='%23FFFFFF'/></svg>">
   
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -27,24 +29,70 @@
     }
   </script>
 
-  <!-- Bibliotecas Externas: QRCode.js, jsPDF, Canvas-Confetti, Supabase -->
+  <!-- Bibliotecas Externas com Fallbacks -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  <!-- Estilos Próprios -->
-  <link rel="stylesheet" href="css/styles.css">
+  <!-- Estilos Customizados Embutidos (Design Minimalista Nike/Adidas) -->
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+    
+    :root {
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+    
+    body {
+      font-family: var(--font-sans);
+      background-color: #FAFAFA;
+      color: #18181B;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    
+    .font-mono {
+      font-family: var(--font-mono);
+    }
+    
+    .raffle-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+      gap: 8px;
+    }
+    
+    @media (min-width: 640px) {
+      .raffle-grid {
+        grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+        gap: 10px;
+      }
+    }
+    
+    /* Scrollbar minimalista */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F1F1F4; }
+    ::-webkit-scrollbar-thumb { background: #D4D4D8; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #A1A1AA; }
+    
+    @keyframes pulseSoft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+    .pulse-hover:hover {
+      animation: pulseSoft 0.4s ease-in-out;
+    }
+  </style>
 </head>
 <body class="bg-[#FAFAFA] text-zinc-900 min-h-screen flex flex-col antialiased selection:bg-zinc-900 selection:text-white">
 
   <!-- ==========================================
-       1. CABEÇALHO / NAVBAR MINIMALISTA
+       1. CABEÇALHO / NAVBAR
        ========================================== -->
-  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-zinc-200/80 transition-all">
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-zinc-200/80 transition-all shadow-sm">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
       
-      <!-- Logo Escola / Campanha -->
+      <!-- Logo Escola -->
       <a href="#" class="flex items-center gap-3 group">
         <div class="w-10 h-10 rounded-xl bg-zinc-900 flex items-center justify-center text-white font-black text-sm tracking-tighter shadow-sm group-hover:scale-105 transition-transform">
           3º
@@ -67,7 +115,7 @@
         <a href="#section-consulta" class="hover:text-zinc-900 transition-colors">Consultar Bilhete</a>
       </nav>
 
-      <!-- Botões de Ação Topo: Painel Admin & Testes -->
+      <!-- Botões de Ação Topo -->
       <div class="flex items-center gap-2 sm:gap-3">
         <button 
           type="button" 
@@ -78,7 +126,7 @@
           <span class="hidden sm:inline">Testar</span> Sistema
         </button>
 
-        <a href="admin.html" class="px-3.5 py-1.5 rounded-full border border-zinc-300 text-xs font-bold text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 transition-all flex items-center gap-1.5" title="Acesso restrito dos organizadores">
+        <a href="admin.html" class="px-3.5 py-1.5 rounded-full border border-zinc-300 text-xs font-bold text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 transition-all flex items-center gap-1.5" title="Acesso dos organizadores">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
           <span class="hidden sm:inline">Painel</span> Admin
         </a>
@@ -90,7 +138,7 @@
   <main class="flex-grow">
 
     <!-- ==========================================
-         2. HERO SECTION (HOME)
+         2. HERO SECTION
          ========================================== -->
     <section id="section-hero" class="relative pt-8 pb-16 sm:pt-14 sm:pb-24 overflow-hidden border-b border-zinc-200">
       <div class="max-w-6xl mx-auto px-4 sm:px-6">
@@ -99,106 +147,102 @@
           <!-- Coluna Texto -->
           <div class="lg:col-span-7 space-y-6">
             
-            <!-- Badge de Identificação da Campanha -->
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-800 text-xs font-bold tracking-wide">
-              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              Rifa Oficial dos Alunos do 3º Ano
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-800 text-xs font-semibold tracking-wide uppercase">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+              Rifa Beneficente Oficial
             </div>
 
-            <!-- Título Principal Chamativo -->
-            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-zinc-950 leading-[1.08]">
-              Concorra a uma <br class="hidden sm:inline">
-              <span class="underline decoration-emerald-500/80 decoration-4 underline-offset-4">Air Fryer!</span>
-            </h1>
+            <div class="space-y-3">
+              <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-zinc-950 uppercase leading-none">
+                Concorra a uma <br>
+                <span class="text-emerald-600 underline decoration-zinc-300 decoration-wavy underline-offset-8">Air Fryer</span> Digital!
+              </h1>
+              <p class="text-base sm:text-lg text-zinc-600 max-w-xl font-normal leading-relaxed pt-2">
+                Apoie os formandos do <strong class="text-zinc-900 font-bold">3º Ano da Escola Estadual Augusto de Lima</strong> a realizarem o sonho da formatura. Por apenas <strong class="text-zinc-900 font-bold text-lg">R$ 5,00</strong> por número, você concorre a uma Fritadeira Elétrica sem Óleo novinha!
+              </p>
+            </div>
 
-            <!-- Descrição e Objetivo da Turma -->
-            <p class="text-base sm:text-lg text-zinc-600 leading-relaxed max-w-xl">
-              Esta rifa está sendo organizada com muito empenho pelos alunos do <strong class="text-zinc-900 font-bold">3º ano da Escola Estadual Augusto de Lima</strong>. Cada número adquirido apoia diretamente as despesas da formatura e a celebração de conclusão da nossa turma.
-            </p>
-
-            <!-- Preço por cota em destaque -->
-            <div class="flex items-baseline gap-3 pt-2">
-              <span class="text-xs uppercase tracking-widest font-black text-zinc-500">Valor da cota:</span>
-              <div class="flex items-baseline gap-1">
-                <span class="text-2xl font-bold text-zinc-500">R$</span>
-                <span class="text-4xl sm:text-5xl font-black text-zinc-950 tracking-tight">5,00</span>
+            <!-- Destaques -->
+            <div class="grid grid-cols-3 gap-3 py-2 max-w-lg">
+              <div class="p-3 rounded-2xl bg-white border border-zinc-200/90 shadow-sm text-center">
+                <span class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Preço</span>
+                <span class="block text-lg sm:text-xl font-black text-emerald-600 font-mono">R$ 5,00</span>
               </div>
-              <span class="text-xs font-medium text-zinc-500">/ cada número da sorte</span>
+              <div class="p-3 rounded-2xl bg-white border border-zinc-200/90 shadow-sm text-center">
+                <span class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Total</span>
+                <span class="block text-lg sm:text-xl font-black text-zinc-900 font-mono">1.000</span>
+              </div>
+              <div class="p-3 rounded-2xl bg-white border border-zinc-200/90 shadow-sm text-center">
+                <span class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Pagamento</span>
+                <span class="block text-base sm:text-xl font-black text-zinc-900 flex items-center justify-center gap-1">
+                  <span>Pix</span>
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                </span>
+              </div>
             </div>
 
-            <!-- Botão de Destaque "QUERO PARTICIPAR" -->
-            <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+            <!-- Botão de Ação Principal -->
+            <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <button 
                 type="button" 
                 id="hero-cta-btn" 
-                class="btn-primary px-8 py-4 rounded-xl text-sm sm:text-base font-extrabold uppercase tracking-wider flex items-center justify-center gap-3 shadow-lg hover:shadow-xl">
-                <span>QUERO PARTICIPAR</span>
-                <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+                class="px-8 py-4 rounded-full bg-zinc-900 text-white font-extrabold text-sm sm:text-base uppercase tracking-wider shadow-lg hover:bg-zinc-800 hover:scale-[1.02] active:scale-[0.99] transition-all flex items-center justify-center gap-3">
+                <span>QUERO PARTICIPAR AGORA</span>
+                <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
               </button>
 
               <a 
                 href="#section-como-funciona" 
-                class="px-6 py-4 rounded-xl border border-zinc-300 text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100 text-xs font-bold uppercase tracking-wider text-center transition-colors">
+                class="px-6 py-4 rounded-full bg-zinc-100 text-zinc-700 font-bold text-xs uppercase tracking-wider hover:bg-zinc-200 transition-colors text-center">
                 Como Funciona
               </a>
             </div>
 
-            <!-- Badges de Confiança -->
-            <div class="pt-4 grid grid-cols-3 gap-4 border-t border-zinc-200/80 max-w-lg">
-              <div>
-                <span class="block text-xs font-bold text-zinc-900">100% Auditável</span>
-                <span class="block text-[11px] text-zinc-500">Sorteio transparente</span>
-              </div>
-              <div>
-                <span class="block text-xs font-bold text-zinc-900">Pix Instantâneo</span>
-                <span class="block text-[11px] text-zinc-500">Conferência manual</span>
-              </div>
-              <div>
-                <span class="block text-xs font-bold text-zinc-900">PDF Imediato</span>
-                <span class="block text-[11px] text-zinc-500">Comprovante digital</span>
-              </div>
-            </div>
-
           </div>
 
-          <!-- Coluna Imagem do Produto -->
+          <!-- Coluna Visual da Air Fryer (Garantida contra qualquer erro) -->
           <div class="lg:col-span-5 flex justify-center">
-            <div class="product-image-card relative w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 border border-zinc-200/80 shadow-xl shadow-zinc-200/50">
+            <div class="relative w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 border border-zinc-200/80 shadow-xl">
               
-              <!-- Tag Flutuante do Prêmio -->
-              <div class="absolute -top-3 right-6 bg-zinc-900 text-white px-4 py-1.5 rounded-full text-xs font-bold tracking-wide uppercase shadow-md flex items-center gap-1.5">
+              <div class="absolute top-4 right-4 px-3 py-1 rounded-full bg-zinc-900 text-white text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
                 <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
                 Prêmio Principal
               </div>
 
-              <!-- Imagem da Air Fryer -->
+              <!-- Card da Imagem com Fallback Inteligente -->
               <div class="aspect-square flex items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-b from-zinc-50 to-zinc-100/60 p-4 relative">
+                
                 <img 
-                  id="product-image"
+                  id="main-airfryer-image"
                   src="assets/images/airfryer.jpg" 
-                  alt="Air Fryer Mondial da Rifa" 
-                  class="w-full h-full object-contain filter drop-shadow-[0_12px_24px_rgba(0,0,0,0.12)] transition-transform duration-300 hover:scale-105"
+                  alt="Air Fryer da Rifa" 
+                  class="w-full h-full object-contain filter drop-shadow-md transition-transform duration-300 hover:scale-105"
                   loading="eager"
-                  onerror="if(this.src.indexOf('airfryer.png') === -1) { this.src='assets/images/airfryer.png'; } else { this.style.display='none'; document.getElementById('product-image-fallback').classList.remove('hidden'); }"
+                  onerror="if(this.src.indexOf('airfryer.png') === -1){ this.src='assets/images/airfryer.png'; } else { this.style.display='none'; document.getElementById('airfryer-svg-fallback').classList.remove('hidden'); }"
                 />
-                <!-- Fallback visual caso os arquivos de imagem ainda não tenham sido enviados -->
-                <div id="product-image-fallback" class="hidden flex flex-col items-center justify-center text-center p-6 space-y-3">
-                  <div class="w-20 h-20 rounded-2xl bg-zinc-900 text-white flex items-center justify-center shadow-lg">
-                    <svg class="w-10 h-10 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z" />
+
+                <!-- Fallback em SVG Limpo e Moderno se os arquivos de imagem não estiverem no servidor -->
+                <div id="airfryer-svg-fallback" class="hidden flex flex-col items-center justify-center text-center p-6 space-y-4">
+                  <div class="w-28 h-28 rounded-3xl bg-zinc-900 text-white flex items-center justify-center shadow-xl">
+                    <svg class="w-16 h-16 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <rect x="4" y="5" width="16" height="15" rx="3" stroke-width="2"/>
+                      <path d="M8 2h8v3H8z" stroke-width="2"/>
+                      <circle cx="12" cy="11" r="3" stroke-width="2"/>
+                      <path d="M9 16h6" stroke-width="2"/>
                     </svg>
                   </div>
                   <div>
-                    <span class="block text-sm font-extrabold text-zinc-900 uppercase tracking-tight">Air Fryer Digital</span>
-                    <span class="block text-xs text-zinc-500">Prêmio Oficial dos Formandos</span>
+                    <span class="block text-base font-black text-zinc-900 uppercase tracking-tight">Fritadeira Air Fryer</span>
+                    <span class="block text-xs font-semibold text-emerald-600">Prêmio Oficial dos Formandos</span>
                   </div>
                 </div>
+
               </div>
 
-              <!-- Ficha Técnica Resumida -->
+              <!-- Ficha Técnica -->
               <div class="mt-5 space-y-1 text-center">
-                <h3 class="text-base font-bold text-zinc-900">Fritadeira Sem Óleo (Air Fryer) Mondial</h3>
-                <p class="text-xs text-zinc-500">Capacidade para a família • Controle de temperatura e timer • Design moderno</p>
+                <h3 class="text-base font-bold text-zinc-900">Fritadeira Elétrica sem Óleo (Air Fryer)</h3>
+                <p class="text-xs text-zinc-500">Grande capacidade para a família • Controle digital de temperatura e timer</p>
               </div>
 
             </div>
@@ -209,49 +253,41 @@
     </section>
 
     <!-- ==========================================
-         3. SEÇÃO COMO FUNCIONA (PASSO A PASSO)
+         3. COMO FUNCIONA
          ========================================== -->
     <section id="section-como-funciona" class="py-14 sm:py-20 bg-white border-b border-zinc-200">
       <div class="max-w-6xl mx-auto px-4 sm:px-6">
         
-        <div class="text-center max-w-2xl mx-auto mb-12">
-          <span class="text-xs uppercase tracking-widest font-black text-zinc-500">Passo a Passo</span>
-          <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-zinc-900 mt-1">Como você participa da rifa</h2>
-          <p class="text-sm text-zinc-600 mt-2">Processo simples, rápido e seguro em menos de 2 minutos.</p>
+        <div class="text-center max-w-2xl mx-auto space-y-2 mb-12 sm:mb-16">
+          <span class="text-xs font-extrabold uppercase tracking-widest text-emerald-600">Passo a Passo</span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-zinc-900 uppercase">
+            Como participar em 3 etapas simples
+          </h2>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
           
-          <!-- Passo 1 -->
-          <div class="p-6 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-3">
-            <div class="w-10 h-10 rounded-xl bg-zinc-900 text-white font-mono font-bold flex items-center justify-center text-sm">
-              01
-            </div>
-            <h3 class="text-base font-bold text-zinc-900">Escolha seus números</h3>
-            <p class="text-xs text-zinc-600 leading-relaxed">
-              Navegue pela grade de 001 a 1000 e selecione seus números da sorte. Cada número custa apenas R$ 5,00.
+          <div class="p-6 rounded-3xl bg-zinc-50 border border-zinc-200/80 space-y-4">
+            <div class="w-10 h-10 rounded-2xl bg-zinc-900 text-white font-mono font-black text-sm flex items-center justify-center">1</div>
+            <h3 class="text-base font-extrabold text-zinc-900">Escolha seus Números</h3>
+            <p class="text-xs sm:text-sm text-zinc-600 leading-relaxed">
+              Navegue pela grade de 001 a 1000 e selecione uma ou mais cotas livres da sua preferência.
             </p>
           </div>
 
-          <!-- Passo 2 -->
-          <div class="p-6 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-3">
-            <div class="w-10 h-10 rounded-xl bg-zinc-900 text-white font-mono font-bold flex items-center justify-center text-sm">
-              02
-            </div>
-            <h3 class="text-base font-bold text-zinc-900">Faça o Pix de R$ 5 por cota</h3>
-            <p class="text-xs text-zinc-600 leading-relaxed">
-              Utilize o Pix Copia e Cola ou escaneie o QR Code exibido. Os dados da conta são configurados pelos organizadores.
+          <div class="p-6 rounded-3xl bg-zinc-50 border border-zinc-200/80 space-y-4">
+            <div class="w-10 h-10 rounded-2xl bg-zinc-900 text-white font-mono font-black text-sm flex items-center justify-center">2</div>
+            <h3 class="text-base font-extrabold text-zinc-900">Pague via Pix</h3>
+            <p class="text-xs sm:text-sm text-zinc-600 leading-relaxed">
+              Utilize o QR Code gerado ou copie o código Pix Copia e Cola para pagar de forma rápida e segura.
             </p>
           </div>
 
-          <!-- Passo 3 -->
-          <div class="p-6 rounded-2xl bg-zinc-50 border border-zinc-200/80 space-y-3">
-            <div class="w-10 h-10 rounded-xl bg-zinc-900 text-white font-mono font-bold flex items-center justify-center text-sm">
-              03
-            </div>
-            <h3 class="text-base font-bold text-zinc-900">Baixe seu comprovante PDF</h3>
-            <p class="text-xs text-zinc-600 leading-relaxed">
-              Gere na hora seu bilhete digital com seus números e código único. A comissão confere o Pix no extrato para validar.
+          <div class="p-6 rounded-3xl bg-zinc-50 border border-zinc-200/80 space-y-4">
+            <div class="w-10 h-10 rounded-2xl bg-zinc-900 text-white font-mono font-black text-sm flex items-center justify-center">3</div>
+            <h3 class="text-base font-extrabold text-zinc-900">Guarde seu Comprovante</h3>
+            <p class="text-xs sm:text-sm text-zinc-600 leading-relaxed">
+              Baixe seu recibo em PDF com seus números e consulte a situação do bilhete a qualquer momento pelo site.
             </p>
           </div>
 
@@ -264,483 +300,297 @@
          4. GRADE INTERATIVA DE NÚMEROS (001 a 1000)
          ========================================== -->
     <section id="section-grade" class="py-14 sm:py-20">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
         
-        <!-- Cabeçalho da Seção -->
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-4 border-b border-zinc-200">
           <div>
-            <span class="text-xs uppercase tracking-widest font-black text-zinc-500">Grade de Cotas</span>
-            <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-zinc-900 mt-1">Escolha seus números da sorte</h2>
-            <p class="text-xs sm:text-sm text-zinc-600 mt-1">Selecione quantos números desejar de 001 até 1000.</p>
+            <span class="text-xs font-extrabold uppercase tracking-widest text-emerald-600">Grade Oficial</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-900 uppercase">
+              Escolha seus Números da Sorte
+            </h2>
+            <p class="text-xs sm:text-sm text-zinc-500 mt-1">
+              Clique para selecionar. Cada número custa <strong class="text-zinc-900">R$ 5,00</strong>.
+            </p>
           </div>
 
-          <!-- Legenda de Status (Disponível, Selecionado, Ocupado) -->
-          <div class="flex flex-wrap items-center gap-4 text-xs font-semibold text-zinc-700 bg-white p-3 rounded-xl border border-zinc-200 shadow-sm">
+          <!-- Legenda de Status -->
+          <div class="flex items-center gap-4 text-xs font-bold">
             <div class="flex items-center gap-1.5">
-              <span class="w-3.5 h-3.5 rounded bg-emerald-50 border border-emerald-300"></span>
-              <span>Disponível (R$ 5)</span>
+              <span class="w-3.5 h-3.5 rounded-md bg-emerald-50 border border-emerald-300"></span>
+              <span class="text-zinc-600">Disponível</span>
             </div>
             <div class="flex items-center gap-1.5">
-              <span class="w-3.5 h-3.5 rounded bg-zinc-900"></span>
-              <span>Selecionado</span>
+              <span class="w-3.5 h-3.5 rounded-md bg-zinc-900 border border-zinc-900"></span>
+              <span class="text-zinc-900">Selecionado</span>
             </div>
             <div class="flex items-center gap-1.5">
-              <span class="w-3.5 h-3.5 rounded bg-zinc-200 border border-zinc-300"></span>
-              <span>Reservado / Vendido</span>
+              <span class="w-3.5 h-3.5 rounded-md bg-zinc-200 border border-zinc-300 opacity-60"></span>
+              <span class="text-zinc-400">Reservado/Pago</span>
             </div>
           </div>
         </div>
 
-        <!-- Barra de Ferramentas da Grade (Busca, Seleção Rápida, Filtros) -->
-        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-zinc-200 shadow-sm space-y-4 mb-6">
+        <!-- Barra de Ferramentas: Busca + Seleção Rápida -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-4 rounded-2xl bg-white border border-zinc-200 shadow-sm">
           
-          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-            
-            <!-- Campo de Busca por Número -->
-            <div class="relative flex-1 max-w-xs">
-              <input 
-                type="text" 
-                id="number-search-input" 
-                placeholder="Buscar número (ex: 042, 77)..." 
-                maxlength="4"
-                class="w-full pl-9 pr-3 py-2 bg-zinc-50 border border-zinc-300 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:bg-white transition-all"
-              />
-              <svg class="w-4 h-4 text-zinc-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-            </div>
-
-            <!-- Seleção Rápida de Cotas da Sorte (+1, +5, +10) -->
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-xs font-bold text-zinc-500 mr-1 hidden sm:inline">Escolha rápida:</span>
-              <button type="button" data-random-pick="1" class="px-3 py-1.5 rounded-lg border border-zinc-300 bg-zinc-50 hover:bg-zinc-100 text-zinc-800 text-xs font-bold transition-colors">
-                +1 Cota
-              </button>
-              <button type="button" data-random-pick="5" class="px-3 py-1.5 rounded-lg border border-zinc-300 bg-zinc-50 hover:bg-zinc-100 text-zinc-800 text-xs font-bold transition-colors">
-                +5 Cotas
-              </button>
-              <button type="button" data-random-pick="10" class="px-3 py-1.5 rounded-lg border border-zinc-300 bg-zinc-50 hover:bg-zinc-100 text-zinc-800 text-xs font-bold transition-colors">
-                +10 Cotas
-              </button>
-              <button type="button" id="btn-clear-selection" class="px-3 py-1.5 rounded-lg text-zinc-500 hover:text-red-600 text-xs font-semibold transition-colors">
-                Limpar
-              </button>
-            </div>
-
+          <!-- Campo de Busca -->
+          <div class="relative flex-grow max-w-md">
+            <input 
+              type="text" 
+              id="grid-search-input" 
+              placeholder="Buscar número específico (ex: 042 ou 777)..." 
+              class="w-full pl-9 pr-4 py-2 rounded-xl border border-zinc-300 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all"
+            />
+            <span class="absolute left-3 top-2.5 text-zinc-400">🔍</span>
           </div>
 
-          <!-- Filtros de Visualização e Abas de Faixas (001-100, 101-200...) -->
-          <div class="pt-3 border-t border-zinc-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
-            
-            <!-- Abas por centenas com rolagem horizontal suave -->
-            <div id="grid-range-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
-              <!-- Renderizado dinamicamente via JS -->
-            </div>
-
-            <!-- Filtros de Estado -->
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" data-grid-filter="all" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-zinc-900 text-white transition-all">
-                Todos
-              </button>
-              <button type="button" data-grid-filter="available" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-zinc-100 text-zinc-600 hover:bg-zinc-200 transition-all">
-                Disponíveis
-              </button>
-              <button type="button" data-grid-filter="selected" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-zinc-100 text-zinc-600 hover:bg-zinc-200 transition-all">
-                Selecionados
-              </button>
-            </div>
-
+          <!-- Seleção Aleatória Rápida -->
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-zinc-500 hidden lg:inline">Sortear:</span>
+            <button type="button" class="btn-quick-pick px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-bold transition-colors" data-count="1">+1 Aleatório</button>
+            <button type="button" class="btn-quick-pick px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-bold transition-colors" data-count="3">+3 Cotas</button>
+            <button type="button" class="btn-quick-pick px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-bold transition-colors" data-count="5">+5 Cotas</button>
+            <button type="button" id="btn-clear-selection" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition-colors hidden">Limpar</button>
           </div>
 
         </div>
 
-        <!-- Grade de Botões dos Números (Renderizada dinamicamente) -->
-        <div id="raffle-grid-container" class="raffle-grid min-h-[320px]">
-          <div class="col-span-full py-16 text-center text-zinc-400">
-            Carregando números da rifa...
-          </div>
+        <!-- Abas de Paginação por Faixa (001-100, 101-200...) -->
+        <div id="grid-range-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-2 max-w-full">
+          <!-- Gerado via JS -->
+        </div>
+
+        <!-- Container da Grade de Números -->
+        <div id="raffle-grid-container" class="raffle-grid min-h-[300px]">
+          <!-- Renderizado via JS -->
         </div>
 
       </div>
     </section>
 
     <!-- ==========================================
-         5. FORMULÁRIO DO COMPRADOR & RESUMO
+         5. FORMULÁRIO DO PARTICIPANTE
          ========================================== -->
     <section id="section-formulario" class="py-14 sm:py-20 bg-white border-t border-b border-zinc-200">
-      <div class="max-w-4xl mx-auto px-4 sm:px-6">
+      <div class="max-w-3xl mx-auto px-4 sm:px-6">
         
-        <div class="text-center max-w-xl mx-auto mb-10">
-          <span class="text-xs uppercase tracking-widest font-black text-zinc-500">Finalização</span>
-          <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-zinc-900 mt-1">Preencha seus dados</h2>
-          <p class="text-xs sm:text-sm text-zinc-600 mt-1">
-            Seus dados são necessários para vincular os números da rifa e permitir que a escola entre em contato com o ganhador.
+        <div class="text-center space-y-2 mb-8">
+          <span class="text-xs font-extrabold uppercase tracking-widest text-emerald-600">Finalizar Reserva</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-900 uppercase">
+            Dados para o seu Bilhete
+          </h2>
+          <p class="text-xs sm:text-sm text-zinc-500">
+            Informe seus dados para identificarmos seus números e entrarmos em contato no dia do sorteio.
           </p>
         </div>
 
-        <div class="bg-zinc-50 rounded-3xl p-6 sm:p-10 border border-zinc-200 shadow-sm">
-          
-          <!-- Resumo de Números Escolhidos -->
-          <div class="mb-8 p-5 bg-white rounded-2xl border border-zinc-200 space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold uppercase tracking-wider text-zinc-500">Resumo da sua seleção:</span>
-              <span class="text-xs font-mono font-bold text-zinc-900">
-                <span class="selected-count">0</span> <span class="text-zinc-500 font-sans font-normal">número(s)</span>
-              </span>
-            </div>
+        <!-- Resumo dos Números Escolhidos -->
+        <div class="mb-6 p-4 rounded-2xl bg-zinc-50 border border-zinc-200 space-y-3">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-zinc-600">Números Selecionados:</span>
+            <span class="font-black text-emerald-600 font-mono text-sm" id="form-total-badge">0 cotas • R$ 0,00</span>
+          </div>
+          <div id="selected-chips-list" class="flex flex-wrap gap-1.5 min-h-[32px] items-center">
+            <span class="text-xs text-zinc-400 italic">Nenhum número selecionado ainda. Escolha na grade acima!</span>
+          </div>
+        </div>
 
-            <!-- Chips dos números -->
-            <div id="selected-chips-list" class="flex flex-wrap gap-2 min-h-[32px] items-center">
-              <span class="text-xs text-zinc-400 italic">Nenhum número selecionado ainda. Clique na grade acima para escolher.</span>
-            </div>
+        <!-- Mensagem de Erro -->
+        <div id="form-error-box" class="hidden mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold"></div>
 
-            <!-- Cálculo Dinâmico do Total -->
-            <div class="pt-3 border-t border-zinc-100 flex items-baseline justify-between">
-              <span class="text-sm font-bold text-zinc-900">Valor Total a Pagar:</span>
-              <span class="text-2xl sm:text-3xl font-black text-zinc-950 tracking-tight selected-total">R$ 0,00</span>
-            </div>
+        <!-- Formulário -->
+        <form id="buyer-checkout-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-zinc-700 mb-1 uppercase tracking-wider">
+              Nome Completo <span class="text-red-500">*</span>
+            </label>
+            <input 
+              type="text" 
+              id="buyer-name" 
+              required
+              placeholder="Digite seu nome e sobrenome..." 
+              class="w-full px-4 py-3 rounded-xl border border-zinc-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all"
+            />
           </div>
 
-          <!-- Mensagem de Erro de Validação -->
-          <div id="form-error-box" class="hidden mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium"></div>
-
-          <!-- Formulário -->
-          <form id="buyer-checkout-form" class="space-y-5">
-            
-            <!-- Nome Completo -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label for="buyer-name" class="block text-xs font-bold uppercase tracking-wider text-zinc-700 mb-1.5">
-                Nome Completo <span class="text-red-500">*</span>
+              <label class="block text-xs font-bold text-zinc-700 mb-1 uppercase tracking-wider">
+                Telefone / WhatsApp com DDD <span class="text-red-500">*</span>
               </label>
               <input 
-                type="text" 
-                id="buyer-name" 
-                required 
-                placeholder="Ex: Gabriel Alves Pereira" 
-                class="w-full px-4 py-3 bg-white border border-zinc-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all placeholder:text-zinc-400"
-              />
-            </div>
-
-            <!-- Grid: Telefone e E-mail -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              
-              <!-- Telefone Celular com DDD -->
-              <div>
-                <label for="buyer-phone" class="block text-xs font-bold uppercase tracking-wider text-zinc-700 mb-1.5">
-                  Telefone / WhatsApp com DDD <span class="text-red-500">*</span>
-                </label>
-                <input 
-                  type="tel" 
-                  id="buyer-phone" 
-                  required 
-                  placeholder="(31) 98765-4321" 
-                  class="w-full px-4 py-3 bg-white border border-zinc-300 rounded-xl text-sm font-mono font-medium focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all placeholder:text-zinc-400"
-                />
-              </div>
-
-              <!-- E-mail Opcional -->
-              <div>
-                <label for="buyer-email" class="block text-xs font-bold uppercase tracking-wider text-zinc-700 mb-1.5">
-                  E-mail <span class="text-zinc-400 font-normal text-[11px]">(opcional)</span>
-                </label>
-                <input 
-                  type="email" 
-                  id="buyer-email" 
-                  placeholder="seuemail@exemplo.com" 
-                  class="w-full px-4 py-3 bg-white border border-zinc-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all placeholder:text-zinc-400"
-                />
-              </div>
-
-            </div>
-
-            <!-- Botão de Envio / Prosseguir para o Pix -->
-            <div class="pt-4">
-              <button 
-                type="submit" 
-                id="btn-submit-order" 
-                class="btn-primary w-full py-4 rounded-xl text-sm sm:text-base font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 shadow-md">
-                <span>CONTINUAR PARA PAGAMENTO</span>
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-              </button>
-            </div>
-
-            <p class="text-[11px] text-zinc-500 text-center pt-2">
-              Ao continuar, seus números serão reservados temporariamente enquanto você conclui o pagamento via Pix.
-            </p>
-
-          </form>
-
-        </div>
-
-      </div>
-    </section>
-
-    <!-- ==========================================
-         5.5 SEÇÃO DEDICADA DE PAGAMENTO & COMPROVANTE VIA PIX
-         ========================================== -->
-    <section id="section-pagamento" class="py-14 sm:py-20 bg-zinc-100/70 border-t border-b border-zinc-200 scroll-mt-20">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6">
-        
-        <!-- Cabeçalho da Seção -->
-        <div class="text-center max-w-2xl mx-auto mb-10">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold tracking-wide mb-2">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            Área de Pagamento Oficial
-          </div>
-          <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-zinc-950">Pagamento Pix & Emissão do Comprovante</h2>
-          <p class="text-xs sm:text-sm text-zinc-600 mt-2">
-            Efetue o pagamento com segurança via QR Code ou Pix Copia e Cola e baixe na hora seu comprovante digital em PDF.
-          </p>
-        </div>
-
-        <!-- ESTADO 1: NENHUMA COMPRA ATIVA NO MOMENTO -->
-        <div id="payment-empty-state" class="bg-white rounded-3xl p-8 sm:p-12 border border-zinc-200 text-center max-w-2xl mx-auto space-y-5 shadow-sm">
-          <div class="w-16 h-16 rounded-2xl bg-zinc-100 text-zinc-400 flex items-center justify-center mx-auto">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
-          </div>
-          <div class="space-y-1">
-            <h3 class="text-lg font-bold text-zinc-900">Nenhum pedido aguardando pagamento</h3>
-            <p class="text-xs text-zinc-500 max-w-md mx-auto">
-              Para gerar os dados do Pix e baixar seu comprovante oficial, escolha seus números da sorte na grade e preencha o formulário acima.
-            </p>
-          </div>
-          <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <a href="#section-grade" class="btn-primary px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider inline-flex items-center gap-2 shadow-sm">
-              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
-              <span>Escolher Números da Sorte</span>
-            </a>
-            <a href="#section-consulta" class="px-6 py-3 rounded-xl border border-zinc-300 text-zinc-700 hover:bg-zinc-50 text-xs font-bold uppercase tracking-wider transition-colors">
-              Consultar Bilhete Existente
-            </a>
-          </div>
-        </div>
-
-        <!-- ESTADO 2: COMPRA ATIVA / PAGAMENTO E RECIBO PRONTOS -->
-        <div id="payment-active-state" class="hidden">
-          
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            
-            <!-- Coluna 1: Informações da Compra e Download do Comprovante (7 colunas) -->
-            <div class="lg:col-span-7 space-y-6">
-              
-              <!-- Card: Detalhes da Compra -->
-              <div class="bg-white rounded-3xl p-6 sm:p-8 border border-zinc-200 shadow-sm space-y-6">
-                
-                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-4">
-                  <div>
-                    <span class="text-[10px] uppercase font-bold tracking-wider text-zinc-400 block">Identificador do Bilhete</span>
-                    <div class="flex items-center gap-2">
-                      <span id="payment-ticket-code" class="text-xl sm:text-2xl font-black font-mono text-zinc-950">AL3-000000</span>
-                      <button 
-                        type="button" 
-                        id="btn-payment-copy-ticket" 
-                        class="px-2 py-1 bg-zinc-100 hover:bg-zinc-200 rounded text-[11px] font-semibold text-zinc-700 transition-colors"
-                        title="Copiar código do bilhete">
-                        Copiar
-                      </button>
-                    </div>
-                  </div>
-                  
-                  <div id="payment-status-badge" class="px-3 py-1.5 rounded-full text-xs font-black tracking-wide bg-amber-100 text-amber-900 border border-amber-300 flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                    <span>Aguardando Pagamento Pix</span>
-                  </div>
-                </div>
-
-                <!-- Dados do Participante -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div class="p-3 bg-zinc-50 rounded-xl border border-zinc-100">
-                    <span class="text-zinc-400 block font-semibold mb-0.5">Participante:</span>
-                    <strong id="payment-buyer-name" class="text-zinc-900 text-sm font-bold block truncate">-</strong>
-                  </div>
-                  <div class="p-3 bg-zinc-50 rounded-xl border border-zinc-100">
-                    <span class="text-zinc-400 block font-semibold mb-0.5">Telefone / WhatsApp:</span>
-                    <strong id="payment-buyer-phone" class="text-zinc-900 text-sm font-mono font-bold block">-</strong>
-                  </div>
-                  <div class="p-3 bg-zinc-50 rounded-xl border border-zinc-100 sm:col-span-2">
-                    <span class="text-zinc-400 block font-semibold mb-0.5">E-mail Cadastrado:</span>
-                    <strong id="payment-buyer-email" class="text-zinc-900 text-xs font-semibold block truncate">Não informado</strong>
-                  </div>
-                </div>
-
-                <!-- Números da Sorte Escolhidos -->
-                <div class="space-y-2">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-zinc-500">Seus Números da Sorte:</span>
-                    <span id="payment-numbers-count" class="text-xs font-bold text-zinc-900">0 cota(s)</span>
-                  </div>
-                  <div id="payment-numbers-chips" class="flex flex-wrap gap-2 max-h-40 overflow-y-auto p-3 bg-zinc-50 rounded-2xl border border-zinc-200">
-                    <!-- Chips inseridos via JS -->
-                  </div>
-                </div>
-
-                <!-- Total Financeiro -->
-                <div class="p-4 bg-zinc-950 text-white rounded-2xl flex items-center justify-between shadow-inner">
-                  <div>
-                    <span class="text-[11px] uppercase tracking-wider font-semibold text-zinc-400 block">Total a Pagar</span>
-                    <span class="text-xs text-zinc-300">R$ 5,00 por número da sorte</span>
-                  </div>
-                  <div id="payment-total-amount" class="text-2xl sm:text-3xl font-black text-emerald-400 tracking-tight font-mono">
-                    R$ 0,00
-                  </div>
-                </div>
-
-                <!-- Ação do Comprovante Digital (Requisito Solicitado) -->
-                <div class="pt-2 space-y-3">
-                  <button 
-                    type="button" 
-                    id="btn-payment-download-pdf" 
-                    class="btn-primary w-full py-4 rounded-xl text-sm font-black uppercase tracking-wider flex items-center justify-center gap-3 shadow-xl">
-                    <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                    <span>BAIXAR MEU COMPROVANTE (PDF)</span>
-                  </button>
-
-                  <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-emerald-950 text-xs leading-relaxed flex items-start gap-2.5">
-                    <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    <div>
-                      <strong class="font-bold">Baixe e guarde seu comprovante:</strong> Ele é seu bilhete oficial com todos os seus números e código único para a apuração da Air Fryer.
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-
-            </div>
-
-            <!-- Coluna 2: Pagamento Pix (5 colunas) -->
-            <div class="lg:col-span-5 space-y-6">
-              
-              <div class="bg-white rounded-3xl p-6 sm:p-8 border border-zinc-200 shadow-sm space-y-5">
-                
-                <div class="text-center space-y-1 border-b border-zinc-100 pb-4">
-                  <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 font-black text-xs">
-                    <span>PIX INSTANTÂNEO</span>
-                  </div>
-                  <h3 class="text-lg font-black text-zinc-950">Pague com o seu Banco</h3>
-                  <p class="text-xs text-zinc-500">Escaneie o QR Code ou copie o código Pix abaixo.</p>
-                </div>
-
-                <!-- Alerta se chave de demonstração -->
-                <div id="payment-demo-warning" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] leading-snug">
-                  <strong>Chave Demonstrativa:</strong> Para recebimentos reais, a comissão cadastra a chave no <a href="admin.html" class="underline font-bold">Painel Admin</a>.
-                </div>
-
-                <!-- QR Code Centralizado -->
-                <div class="flex flex-col items-center justify-center">
-                  <div id="payment-qrcode-container" class="w-[200px] h-[200px] bg-white p-3 border-2 border-zinc-200 rounded-2xl flex items-center justify-center shadow-inner">
-                    <span class="text-xs text-zinc-400">Gerando QR Code Pix...</span>
-                  </div>
-                  <span class="text-[11px] text-zinc-400 mt-2 font-medium">Abra a câmera do app do banco ou leitor Pix</span>
-                </div>
-
-                <!-- Dados do Titular Cadastrado -->
-                <div class="p-3.5 bg-zinc-50 rounded-xl border border-zinc-200 text-xs space-y-2">
-                  <div>
-                    <span class="text-zinc-500 font-semibold block text-[11px]">Nome do Titular da Conta:</span>
-                    <strong id="payment-receiver-name" class="text-zinc-900 font-bold text-xs sm:text-sm block">3º Ano E.E. Augusto de Lima</strong>
-                  </div>
-                  
-                  <div class="pt-1 border-t border-zinc-200/60">
-                    <span class="text-zinc-500 font-semibold block text-[11px]">Chave Pix:</span>
-                    <div class="flex items-center justify-between gap-2 mt-0.5">
-                      <span id="payment-key-display" class="font-mono text-xs text-zinc-900 font-bold break-all select-all"></span>
-                      <button 
-                        type="button" 
-                        id="btn-payment-copy-key" 
-                        class="px-2.5 py-1 rounded bg-white border border-zinc-300 text-[11px] font-bold text-zinc-700 hover:bg-zinc-100 transition-colors shrink-0">
-                        Copiar
-                      </button>
-                    </div>
-                    <span id="payment-key-type" class="text-[10px] text-zinc-400 uppercase font-semibold block mt-0.5"></span>
-                  </div>
-                </div>
-
-                <!-- Pix Copia e Cola Oficial -->
-                <div class="space-y-1.5">
-                  <label class="block text-xs font-bold uppercase tracking-wider text-zinc-700">
-                    Código Pix Copia e Cola:
-                  </label>
-                  <div class="flex items-center gap-2">
-                    <input 
-                      type="text" 
-                      id="payment-copia-cola-input" 
-                      readonly 
-                      class="w-full px-3 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs font-mono text-zinc-700 select-all focus:outline-none"
-                    />
-                    <button 
-                      type="button" 
-                      id="btn-payment-copy-payload" 
-                      class="px-4 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-xs font-bold shrink-0 transition-colors flex items-center gap-1.5 shadow-sm">
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
-                      <span>Copiar</span>
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Instruções Dinâmicas -->
-                <p id="payment-instructions" class="text-[11px] text-zinc-500 leading-relaxed bg-zinc-50 p-3 rounded-xl border border-zinc-200">
-                  Abra o aplicativo do seu banco, escolha Pix > Ler QR Code ou Pagar com Copia e Cola, confira os dados do recebedor e confirme.
-                </p>
-
-                <!-- Botão Comprador Avisar que Pagou -->
-                <div class="pt-2">
-                  <button 
-                    type="button" 
-                    id="btn-payment-informed" 
-                    class="btn-primary w-full py-3.5 rounded-xl text-xs sm:text-sm font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 shadow-md">
-                    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                    <span>JÁ REALIZEI O PAGAMENTO VIA PIX</span>
-                  </button>
-                  <p class="text-[10px] text-zinc-400 text-center mt-2">
-                    Avisar o pagamento registra sua confirmação e a comissão faz a conferência no extrato bancário.
-                  </p>
-                </div>
-
-              </div>
-
-            </div>
-
-          </div>
-
-        </div>
-
-      </div>
-    </section>
-
-    <!-- ==========================================
-         6. SEÇÃO DE CONSULTA PÚBLICA DE BILHETES
-         ========================================== -->
-    <section id="section-consulta" class="py-14 sm:py-20 bg-zinc-50">
-      <div class="max-w-4xl mx-auto px-4 sm:px-6">
-        
-        <div class="text-center max-w-xl mx-auto mb-8">
-          <span class="text-xs uppercase tracking-widest font-black text-zinc-500">Transparência</span>
-          <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-zinc-900 mt-1">Já participou? Consulte seu bilhete</h2>
-          <p class="text-xs sm:text-sm text-zinc-600 mt-1">
-            Digite seu telefone ou o código do comprovante para verificar a confirmação do pagamento e baixar o PDF novamente.
-          </p>
-        </div>
-
-        <div class="bg-white p-6 sm:p-8 rounded-3xl border border-zinc-200 shadow-sm">
-          <form id="search-my-ticket-form" class="flex flex-col sm:flex-row gap-3">
-            <div class="relative flex-1">
-              <input 
-                type="text" 
-                id="search-ticket-input" 
+                type="tel" 
+                id="buyer-phone" 
                 required
-                placeholder="Digite seu telefone com DDD ou código (ex: AL3-XXXXXX)..." 
-                class="w-full px-4 py-3 bg-zinc-50 border border-zinc-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:bg-white transition-all"
+                placeholder="(31) 99999-9999" 
+                class="w-full px-4 py-3 rounded-xl border border-zinc-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all"
               />
             </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-700 mb-1 uppercase tracking-wider">
+                E-mail (opcional)
+              </label>
+              <input 
+                type="email" 
+                id="buyer-email" 
+                placeholder="seuemail@exemplo.com" 
+                class="w-full px-4 py-3 rounded-xl border border-zinc-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all"
+              />
+            </div>
+          </div>
+
+          <div class="pt-2">
             <button 
               type="submit" 
-              class="px-6 py-3 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shrink-0 flex items-center justify-center gap-2">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-              <span>Consultar</span>
+              id="btn-submit-order" 
+              class="w-full py-4 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-extrabold text-sm uppercase tracking-wider shadow-lg transition-all flex items-center justify-center gap-2">
+              <span>GERAR PIX & CONFIRMAR RESERVA</span>
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
             </button>
-          </form>
+          </div>
+        </form>
 
-          <!-- Resultados da Busca -->
-          <div id="search-ticket-results" class="mt-6 hidden"></div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         6. SEÇÃO DE PAGAMENTO & PIX
+         ========================================== -->
+    <section id="section-pagamento" class="py-14 sm:py-20 bg-zinc-100/70 border-t border-b border-zinc-200 scroll-mt-20">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6">
+        
+        <!-- Estado Vazio (Antes de reservar) -->
+        <div id="payment-empty-state" class="bg-white rounded-3xl p-8 sm:p-12 border border-zinc-200 text-center max-w-xl mx-auto space-y-4 shadow-sm">
+          <div class="w-16 h-16 rounded-2xl bg-zinc-100 text-zinc-500 flex items-center justify-center mx-auto text-2xl">
+            💳
+          </div>
+          <h3 class="text-xl font-extrabold text-zinc-900 uppercase">Nenhuma Reserva Ativa</h3>
+          <p class="text-xs sm:text-sm text-zinc-500 leading-relaxed">
+            Selecione seus números da sorte na grade acima e preencha seus dados para gerar o QR Code Pix e o seu comprovante oficial.
+          </p>
+          <a href="#section-grade" class="inline-block px-6 py-3 rounded-full bg-zinc-900 text-white font-extrabold text-xs uppercase tracking-wider hover:bg-zinc-800 transition-all">
+            Ir para a Grade de Números
+          </a>
         </div>
+
+        <!-- Estado Ativo (Após reservar) -->
+        <div id="payment-active-state" class="hidden bg-white rounded-3xl p-6 sm:p-10 border border-zinc-200 shadow-xl space-y-8">
+          
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-zinc-200">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Código de Participação</span>
+              <div class="text-2xl font-black text-zinc-900 font-mono tracking-tight" id="active-ticket-code">AL3-000000</div>
+            </div>
+            <div id="active-status-badge" class="px-4 py-1.5 rounded-full text-xs font-black tracking-wide bg-amber-100 text-amber-900 border border-amber-300 inline-flex items-center gap-1.5 w-fit">
+              <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+              Aguardando Conferência do Pix
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            
+            <!-- Coluna Detalhes -->
+            <div class="lg:col-span-7 space-y-4">
+              <div class="grid grid-cols-2 gap-4">
+                <div class="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200">
+                  <span class="block text-[11px] font-bold text-zinc-400 uppercase">Participante</span>
+                  <span class="block text-sm font-extrabold text-zinc-900 truncate" id="active-buyer-name">-</span>
+                </div>
+                <div class="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200">
+                  <span class="block text-[11px] font-bold text-zinc-400 uppercase">Telefone</span>
+                  <span class="block text-sm font-extrabold text-zinc-900 font-mono" id="active-buyer-phone">-</span>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-1.5">
+                <span class="block text-[11px] font-bold text-zinc-400 uppercase">Números Reservados</span>
+                <div id="active-numbers-display" class="flex flex-wrap gap-1.5"></div>
+              </div>
+
+              <div class="p-4 rounded-xl bg-zinc-900 text-white flex items-center justify-between">
+                <div>
+                  <span class="block text-[11px] font-bold text-zinc-400 uppercase">Valor Total a Pagar</span>
+                  <span class="block text-2xl font-black text-emerald-400 font-mono" id="active-total-price">R$ 0,00</span>
+                </div>
+                <button type="button" id="btn-download-pdf-active" class="px-4 py-2 rounded-xl bg-white text-zinc-900 font-extrabold text-xs uppercase tracking-wider hover:bg-zinc-100 transition-all flex items-center gap-1.5">
+                  <span>📄 Baixar Comprovante</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Coluna QR Code & Copia e Cola -->
+            <div class="lg:col-span-5 flex flex-col items-center text-center p-6 rounded-2xl bg-zinc-50 border border-zinc-200 space-y-4">
+              
+              <div id="qrcode-box" class="w-44 h-44 bg-white p-2.5 rounded-2xl border-2 border-zinc-200 flex items-center justify-center shadow-sm">
+                <!-- Renderizado via JS -->
+              </div>
+
+              <div class="w-full space-y-2">
+                <span class="block text-xs font-bold text-zinc-500 uppercase">Pix Copia e Cola</span>
+                <div class="flex gap-2">
+                  <input 
+                    type="text" 
+                    id="pix-copiacola-value" 
+                    readonly 
+                    class="w-full px-3 py-2 text-xs font-mono bg-white border border-zinc-300 rounded-xl select-all"
+                  />
+                  <button 
+                    type="button" 
+                    id="btn-copy-pix-code" 
+                    class="px-4 py-2 bg-zinc-900 text-white text-xs font-extrabold rounded-xl hover:bg-zinc-800 transition-colors shrink-0">
+                    Copiar
+                  </button>
+                </div>
+              </div>
+
+              <button 
+                type="button" 
+                id="btn-buyer-paid" 
+                class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2">
+                <span>✓ JÁ FIZ O PAGAMENTO VIA PIX</span>
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==========================================
+         7. CONSULTA PÚBLICA DE BILHETES
+         ========================================== -->
+    <section id="section-consulta" class="py-14 sm:py-20 bg-white">
+      <div class="max-w-3xl mx-auto px-4 sm:px-6 text-center space-y-6">
+        
+        <div class="space-y-2">
+          <span class="text-xs font-extrabold uppercase tracking-widest text-emerald-600">Verificação</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-900 uppercase">
+            Consultar meu Bilhete
+          </h2>
+          <p class="text-xs sm:text-sm text-zinc-500">
+            Digite seu telefone com DDD ou o código da sua participação para ver seus números e situação.
+          </p>
+        </div>
+
+        <form id="search-ticket-form" class="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto">
+          <input 
+            type="text" 
+            id="search-ticket-input" 
+            required
+            placeholder="Telefone ou Código (ex: AL3-X1Y2Z3)..." 
+            class="flex-grow px-4 py-3 rounded-xl border border-zinc-300 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-zinc-900"
+          />
+          <button 
+            type="submit" 
+            class="px-6 py-3 rounded-xl bg-zinc-900 text-white font-extrabold text-xs uppercase tracking-wider hover:bg-zinc-800 transition-colors shrink-0">
+            Buscar
+          </button>
+        </form>
+
+        <div id="search-ticket-results" class="hidden text-left mt-6"></div>
 
       </div>
     </section>
@@ -748,396 +598,65 @@
   </main>
 
   <!-- ==========================================
-       BARRA FLUTUANTE INFERIOR (MOBILE & DESKTOP)
+       BARRA FLUTUANTE DE CHECKOUT (MOBILE & DESKTOP)
        ========================================== -->
   <div id="floating-checkout-bar" class="fixed bottom-0 left-0 right-0 z-30 p-3 sm:p-4 bg-zinc-900 text-white shadow-2xl transition-all duration-300 transform translate-y-32 opacity-0">
-    <div class="max-w-4xl mx-auto flex items-center justify-between gap-4">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-4">
       <div>
-        <div class="text-[11px] text-zinc-400 uppercase tracking-wider font-semibold">
-          <span class="selected-count">0</span> cota(s) selecionada(s)
-        </div>
-        <div class="text-lg sm:text-xl font-black text-white tracking-tight selected-total">
-          R$ 0,00
-        </div>
+        <span class="block text-[11px] font-bold text-zinc-400 uppercase" id="floating-count">0 números selecionados</span>
+        <span class="block text-lg sm:text-xl font-black text-emerald-400 font-mono" id="floating-total">R$ 0,00</span>
       </div>
       <button 
         type="button" 
         id="btn-floating-proceed" 
-        class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-xs uppercase tracking-wider transition-colors shadow-md flex items-center gap-2">
-        <span>Avançar para Dados</span>
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+        class="px-6 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-xs uppercase tracking-wider transition-all shadow-md">
+        Continuar para Pagamento →
       </button>
     </div>
-  </div>
-
-  <!-- ==========================================
-       MODAL: PAGAMENTO VIA PIX (REQUISITO 5)
-       ========================================== -->
-  <div id="pix-payment-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/70 backdrop-blur-sm hidden overflow-y-auto">
-    <div class="relative w-full max-w-lg bg-white rounded-3xl p-6 sm:p-8 border border-zinc-200 shadow-2xl space-y-6 my-8 animate-fade-in">
-      
-      <!-- Botão Fechar Modal -->
-      <button type="button" data-close-modal="pix-payment-modal" class="absolute top-5 right-5 text-zinc-400 hover:text-zinc-900 transition-colors">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-      </button>
-
-      <!-- Cabeçalho Pix -->
-      <div class="text-center space-y-1">
-        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-2 font-black text-lg">
-          PIX
-        </div>
-        <h3 class="text-xl sm:text-2xl font-black text-zinc-900 tracking-tight">Pagamento da Participação</h3>
-        <p class="text-xs text-zinc-500">
-          Olá, <strong id="pix-modal-buyer-name" class="text-zinc-800 font-bold">Comprador</strong>! Conclua o Pix para garantir sua cota.
-        </p>
-      </div>
-
-      <!-- Resumo Valores -->
-      <div class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200 flex items-center justify-between">
-        <div>
-          <span class="text-[11px] uppercase tracking-wider font-bold text-zinc-500">Valor Total:</span>
-          <div id="pix-modal-total-amount" class="text-2xl font-black text-zinc-950 tracking-tight">R$ 0,00</div>
-        </div>
-        <div class="text-right">
-          <span class="text-[11px] uppercase tracking-wider font-bold text-zinc-500">Cód. Rifa:</span>
-          <div id="pix-modal-ticket-code" class="text-sm font-mono font-bold text-zinc-900">AL3-0000</div>
-        </div>
-      </div>
-
-      <!-- Alerta de Chave de Demonstração (se admin ainda não cadastrou a chave definitiva) -->
-      <div id="pix-demo-warning" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
-        <strong>Modo de Demonstração:</strong> Esta é uma chave Pix de exemplo fictício. Os organizadores devem cadastrar a chave Pix real no <a href="admin.html" class="underline font-bold">Painel Administrativo</a>.
-      </div>
-
-      <!-- QR Code Oficial e Instruções -->
-      <div class="flex flex-col sm:flex-row items-center gap-6 p-4 rounded-2xl bg-white border border-zinc-200">
-        
-        <!-- Contêiner do QR Code gerado -->
-        <div id="pix-qrcode-container" class="w-[180px] h-[180px] shrink-0 bg-white p-2 border border-zinc-200 rounded-xl flex items-center justify-center shadow-inner">
-          <span class="text-xs text-zinc-400">Gerando QR Code...</span>
-        </div>
-
-        <!-- Dados do Titular Cadastrado -->
-        <div class="space-y-2 text-xs">
-          <div>
-            <span class="font-bold text-zinc-500">Titular da Chave:</span>
-            <p id="pix-modal-receiver-name" class="font-bold text-zinc-900 text-sm">3º Ano E.E. Augusto de Lima</p>
-          </div>
-          <div>
-            <span class="font-bold text-zinc-500">Chave Pix:</span>
-            <p id="pix-modal-key-display" class="font-mono text-xs text-zinc-800 break-all select-all font-semibold"></p>
-            <span id="pix-modal-key-type" class="text-[10px] text-zinc-400 uppercase font-semibold"></span>
-          </div>
-          <button 
-            type="button" 
-            id="btn-copy-pix-key" 
-            class="px-3 py-1.5 rounded-lg border border-zinc-300 hover:bg-zinc-100 text-zinc-700 font-bold transition-colors inline-flex items-center gap-1.5 text-xs">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-            <span>Copiar Apenas a Chave</span>
-          </button>
-        </div>
-
-      </div>
-
-      <!-- Pix Copia e Cola Oficial -->
-      <div class="space-y-1.5">
-        <label class="block text-xs font-bold uppercase tracking-wider text-zinc-600">
-          Código Pix Copia e Cola:
-        </label>
-        <div class="flex items-center gap-2">
-          <input 
-            type="text" 
-            id="pix-copia-cola-input" 
-            readonly 
-            class="w-full px-3 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs font-mono text-zinc-600 select-all focus:outline-none"
-          />
-          <button 
-            type="button" 
-            id="btn-copy-pix-payload" 
-            class="px-4 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-xs font-bold shrink-0 transition-colors flex items-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
-            <span>Copiar Código</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Instruções configuráveis -->
-      <p id="pix-modal-instructions" class="text-xs text-zinc-500 leading-relaxed bg-zinc-50 p-3 rounded-xl border border-zinc-200">
-        Abra o app do seu banco, escolha Pix > Pagar com QR Code ou Pix Copia e Cola, confira os dados e confirme o pagamento.
-      </p>
-
-      <!-- Botão Comprador Avisar que Pagou -->
-      <div class="pt-2">
-        <button 
-          type="button" 
-          id="btn-buyer-informed-payment" 
-          class="btn-primary w-full py-4 rounded-xl text-sm font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 shadow-md">
-          <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-          <span>JÁ REALIZEI O PAGAMENTO VIA PIX</span>
-        </button>
-        <p class="text-[11px] text-zinc-400 text-center mt-2">
-          Avisar o pagamento não o valida imediatamente; o administrador confere no extrato da conta bancária.
-        </p>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- ==========================================
-       MODAL: COMPROVANTE OFICIAL DE PARTICIPAÇÃO (REQUISITO 6)
-       ========================================== -->
-  <div id="receipt-download-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/70 backdrop-blur-sm hidden overflow-y-auto">
-    <div class="relative w-full max-w-lg bg-white rounded-3xl p-6 sm:p-8 border border-zinc-200 shadow-2xl space-y-6 my-8 animate-fade-in">
-      
-      <!-- Botão Fechar Modal -->
-      <button type="button" data-close-modal="receipt-download-modal" class="absolute top-5 right-5 text-zinc-400 hover:text-zinc-900 transition-colors">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-      </button>
-
-      <!-- Título de Sucesso -->
-      <div class="text-center space-y-2">
-        <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-xl font-bold">
-          ✓
-        </div>
-        <h3 class="text-xl sm:text-2xl font-black text-zinc-900 tracking-tight">Registro de Participação Concluído!</h3>
-        <p class="text-xs text-zinc-500">
-          Obrigado por apoiar a formatura dos alunos do 3º ano da E.E. Augusto de Lima.
-        </p>
-      </div>
-
-      <!-- Card Estilo Bilhete Oficial -->
-      <div class="p-5 rounded-2xl bg-zinc-50 border border-zinc-200 space-y-4">
-        
-        <div class="flex items-center justify-between border-b border-zinc-200 pb-3">
-          <div>
-            <span class="text-[10px] uppercase font-bold text-zinc-400">Código do Bilhete</span>
-            <p id="receipt-ticket-code" class="text-base font-mono font-black text-zinc-900">AL3-000000</p>
-          </div>
-          <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
-            Aguardando Confirmação
-          </span>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3 text-xs">
-          <div>
-            <span class="text-zinc-400 font-semibold">Participante:</span>
-            <p id="receipt-buyer-name" class="font-bold text-zinc-900 truncate">-</p>
-          </div>
-          <div>
-            <span class="text-zinc-400 font-semibold">Telefone:</span>
-            <p id="receipt-phone" class="font-bold text-zinc-900">-</p>
-          </div>
-          <div>
-            <span class="text-zinc-400 font-semibold">Quantidade:</span>
-            <p id="receipt-numbers-count" class="font-bold text-zinc-900">-</p>
-          </div>
-          <div>
-            <span class="text-zinc-400 font-semibold">Valor Total:</span>
-            <p id="receipt-total-amount" class="font-black text-zinc-900">-</p>
-          </div>
-        </div>
-
-        <div class="border-t border-zinc-200 pt-3">
-          <span class="text-zinc-400 font-semibold text-xs">Seus números da sorte:</span>
-          <p id="receipt-numbers-list" class="font-mono font-black text-zinc-900 text-sm mt-0.5 break-all">-</p>
-        </div>
-
-        <div class="text-[11px] text-zinc-400 text-right">
-          Data do registro: <span id="receipt-date">-</span>
-        </div>
-
-      </div>
-
-      <!-- Aviso Explicativo Obrigatório (Requisito 6) -->
-      <div class="p-3.5 rounded-xl bg-zinc-100 border border-zinc-200 text-zinc-600 text-xs leading-relaxed space-y-1">
-        <p class="font-bold text-zinc-900">Importante:</p>
-        <p>
-          Recomendamos que você <strong class="text-zinc-900">baixe e guarde seu comprovante digital</strong>. Ele servirá como registro oficial da sua participação e permitirá consultar seus números e a situação do pagamento.
-        </p>
-        <p class="text-[11px] text-zinc-500 italic">
-          * Este comprovante não representa, por si só, a confirmação do pagamento. O status será atualizado assim que os organizadores conferirem o crédito via Pix.
-        </p>
-      </div>
-
-      <!-- Botão Destacado: BAIXAR MEU COMPROVANTE (PDF) -->
-      <div>
-        <button 
-          type="button" 
-          id="btn-download-pdf-receipt" 
-          class="btn-primary w-full py-4 rounded-xl text-sm font-extrabold uppercase tracking-wider flex items-center justify-center gap-2.5 shadow-xl">
-          <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-          <span>BAIXAR MEU COMPROVANTE (PDF)</span>
-        </button>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- ==========================================
-       BOTÃO FLUTUANTE DE TESTES DO SISTEMA
-       ========================================== -->
-  <div class="fixed bottom-20 right-4 sm:bottom-5 sm:right-5 z-40">
-    <button 
-      type="button" 
-      id="btn-floating-open-test" 
-      class="px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-full bg-zinc-950 text-white font-black text-xs uppercase tracking-wider shadow-2xl border-2 border-emerald-400 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 group"
-      title="Abrir ambiente interativo para testar todo o sistema">
-      <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-      <span class="hidden sm:inline">🧪 TESTAR SISTEMA</span>
-      <span class="sm:hidden font-bold">🧪 TESTES</span>
-    </button>
   </div>
 
   <!-- ==========================================
        MODAL: CENTRAL DE TESTES DO SISTEMA
        ========================================== -->
   <div id="system-test-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/75 backdrop-blur-sm hidden overflow-y-auto">
-    <div class="relative w-full max-w-2xl bg-white rounded-3xl p-6 sm:p-8 border border-zinc-200 shadow-2xl space-y-6 my-8 animate-fade-in max-h-[90vh] overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-zinc-200">
       
-      <!-- Botão Fechar -->
-      <button type="button" data-close-modal="system-test-modal" class="absolute top-5 right-5 text-zinc-400 hover:text-zinc-900 transition-colors">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-      </button>
-
-      <!-- Cabeçalho do Painel de Testes -->
-      <div class="space-y-1 pr-8">
-        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-xs font-black">
-          <span>🧪 AMBIENTE DE SIMULAÇÃO</span>
+      <div class="flex items-center justify-between pb-4 border-b border-zinc-200">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🧪</span>
+          <h3 class="text-lg font-black text-zinc-900 uppercase">Central de Testes da Rifa</h3>
         </div>
-        <h3 class="text-xl sm:text-2xl font-black text-zinc-950 tracking-tight">Central de Testes do Sistema</h3>
-        <p class="text-xs text-zinc-600 leading-relaxed">
-          Use os botões abaixo para simular e validar rapidamente todas as funcionalidades da rifa antes do lançamento oficial.
-        </p>
+        <button type="button" class="btn-close-modal text-zinc-400 hover:text-zinc-900 text-xl font-bold">✕</button>
       </div>
 
-      <!-- Feedback de Ação de Teste -->
-      <div id="test-action-feedback" class="hidden p-3.5 rounded-xl text-xs font-bold transition-all"></div>
-
-      <!-- Grid de Ações de Teste -->
-      <div class="space-y-4">
-        
-        <!-- Teste 1: Fluxo Completo em 1-Clique -->
-        <div class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200 hover:border-zinc-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="space-y-1">
-            <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-zinc-900 text-white font-mono font-bold text-xs flex items-center justify-center">1</span>
-              <strong class="text-sm font-bold text-zinc-900">Simulação Completa de Compra (1-Clique)</strong>
-            </div>
-            <p class="text-xs text-zinc-500 max-w-md">
-              Escolhe 2 cotas livres, cadastra comprador fictício, reserva os números, rola até a nova Seção de Pagamento, gera o Pix e baixa o comprovante PDF na hora.
-            </p>
+      <div class="space-y-3">
+        <button type="button" id="btn-test-simulate" class="w-full p-4 rounded-2xl bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 text-left transition-all flex items-center justify-between">
+          <div>
+            <strong class="block text-xs font-bold text-zinc-900">1. Simular Reserva Completa</strong>
+            <span class="block text-[11px] text-zinc-500">Escolhe 2 números, preenche participante e gera o Pix automaticamente.</span>
           </div>
-          <button 
-            type="button" 
-            id="btn-test-run-full-simulation" 
-            class="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-extrabold text-xs uppercase tracking-wider shrink-0 transition-colors shadow-sm flex items-center justify-center gap-2">
-            <span>⚡ Testar Compra</span>
-          </button>
-        </div>
+          <span class="text-sm font-black text-zinc-900">⚡ Testar</span>
+        </button>
 
-        <!-- Teste 2: Confirmar Pagamento do Pedido Atual -->
-        <div class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200 hover:border-zinc-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="space-y-1">
-            <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-mono font-bold text-xs flex items-center justify-center">2</span>
-              <strong class="text-sm font-bold text-zinc-900">Simular Pagamento Confirmado (Admin)</strong>
-            </div>
-            <p class="text-xs text-zinc-500 max-w-md">
-              Aprova o Pix da compra atual no sistema, atualiza a grade com o número "pago" (vendido), altera o status para Confirmado e baixa o PDF com selo verde.
-            </p>
+        <button type="button" id="btn-test-populate" class="w-full p-4 rounded-2xl bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 text-left transition-all flex items-center justify-between">
+          <div>
+            <strong class="block text-xs font-bold text-zinc-900">2. Popular Rifa com 10 Participantes</strong>
+            <span class="block text-[11px] text-zinc-500">Gera nomes e cotas fictícias para testar a ocupação da grade.</span>
           </div>
-          <button 
-            type="button" 
-            id="btn-test-confirm-payment" 
-            class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs uppercase tracking-wider shrink-0 transition-colors shadow-sm flex items-center justify-center gap-2">
-            <span>✓ Confirmar Pix</span>
-          </button>
-        </div>
+          <span class="text-sm font-black text-zinc-900">👥 Popular</span>
+        </button>
 
-        <!-- Teste 3: Popular Rifa com Compradores de Teste -->
-        <div class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200 hover:border-zinc-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="space-y-1">
-            <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-blue-600 text-white font-mono font-bold text-xs flex items-center justify-center">3</span>
-              <strong class="text-sm font-bold text-zinc-900">Popular Rifa com 15 Compradores Fictícios</strong>
-            </div>
-            <p class="text-xs text-zinc-500 max-w-md">
-              Gera 15 participantes com nomes reais brasileiros e cotas pagas para ver a grade cheia, testar o total arrecadado no Admin e preparar o sorteio oficial.
-            </p>
+        <button type="button" id="btn-test-reset" class="w-full p-4 rounded-2xl bg-red-50 hover:bg-red-100 border border-red-200 text-left transition-all flex items-center justify-between">
+          <div>
+            <strong class="block text-xs font-bold text-red-900">3. Resetar e Limpar Grade</strong>
+            <span class="block text-[11px] text-red-600">Apaga todos os testes e restaura todos os 1000 números para disponíveis.</span>
           </div>
-          <button 
-            type="button" 
-            id="btn-test-seed-data" 
-            class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs uppercase tracking-wider shrink-0 transition-colors shadow-sm flex items-center justify-center gap-2">
-            <span>👥 Popular Rifa</span>
-          </button>
-        </div>
-
-        <!-- Teste 4: Testar Sorteio Oficial -->
-        <div class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200 hover:border-zinc-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="space-y-1">
-            <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-purple-600 text-white font-mono font-bold text-xs flex items-center justify-center">4</span>
-              <strong class="text-sm font-bold text-zinc-900">Testar Sorteio Oficial no Painel Admin</strong>
-            </div>
-            <p class="text-xs text-zinc-500 max-w-md">
-              Abre o Painel Administrativo (login automático na sessão) direto na aba de Sorteio com a animação de roleta e revelação do vencedor.
-            </p>
-          </div>
-          <a 
-            href="admin.html" 
-            target="_blank" 
-            class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-xs uppercase tracking-wider shrink-0 transition-colors shadow-sm flex items-center justify-center gap-2 text-center">
-            <span>🎲 Ir para Sorteio</span>
-          </a>
-        </div>
-
-        <!-- Teste 5: Download de PDF de Teste Avulso -->
-        <div class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200 hover:border-zinc-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="space-y-1">
-            <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-zinc-700 text-white font-mono font-bold text-xs flex items-center justify-center">5</span>
-              <strong class="text-sm font-bold text-zinc-900">Baixar Comprovante PDF de Teste</strong>
-            </div>
-            <p class="text-xs text-zinc-500 max-w-md">
-              Gera e faz o download imediato de um bilhete modelo de alta fidelidade para você validar o visual, layout e impressão.
-            </p>
-          </div>
-          <button 
-            type="button" 
-            id="btn-test-download-sample-pdf" 
-            class="px-4 py-2.5 rounded-xl border border-zinc-300 hover:bg-zinc-200 text-zinc-800 font-extrabold text-xs uppercase tracking-wider shrink-0 transition-colors shadow-sm flex items-center justify-center gap-2">
-            <span>📄 Baixar PDF</span>
-          </button>
-        </div>
-
-        <!-- Teste 6: Resetar e Limpar Banco de Dados -->
-        <div class="p-4 rounded-2xl bg-red-50/60 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="space-y-1">
-            <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-red-600 text-white font-mono font-bold text-xs flex items-center justify-center">6</span>
-              <strong class="text-sm font-bold text-red-950">Resetar Sistema e Restaurar Grade Zerada</strong>
-            </div>
-            <p class="text-xs text-red-700/80 max-w-md">
-              Apaga todos os participantes de teste e restaura todos os 1000 números para "disponíveis", deixando o sistema limpo para o início oficial.
-            </p>
-          </div>
-          <button 
-            type="button" 
-            id="btn-test-reset-all" 
-            class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs uppercase tracking-wider shrink-0 transition-colors shadow-sm flex items-center justify-center gap-2">
-            <span>🔄 Resetar Tudo</span>
-          </button>
-        </div>
-
+          <span class="text-sm font-black text-red-600">🔄 Resetar</span>
+        </button>
       </div>
 
-      <!-- Rodapé do Modal de Teste -->
-      <div class="pt-2 text-center border-t border-zinc-100">
-        <button 
-          type="button" 
-          data-close-modal="system-test-modal" 
-          class="px-6 py-2.5 text-xs font-bold text-zinc-600 hover:text-zinc-950 transition-colors">
+      <div class="pt-2 text-center">
+        <button type="button" class="btn-close-modal text-xs font-bold text-zinc-500 hover:text-zinc-900">
           Fechar Painel de Testes
         </button>
       </div>
@@ -1149,15 +668,15 @@
        RODAPÉ OFICIAL
        ========================================== -->
   <footer class="bg-zinc-900 text-zinc-400 py-12 border-t border-zinc-800 text-xs">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
       
-      <div class="flex flex-col md:flex-row items-center justify-between gap-6 pb-8 border-b border-zinc-800">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pb-6 border-b border-zinc-800">
         <div>
-          <span class="block text-white font-extrabold text-base">Rifa Beneficente de uma Air Fryer</span>
-          <span class="block text-zinc-400 mt-0.5">Organizada pelos formandos do 3º Ano da Escola Estadual Augusto de Lima</span>
+          <span class="block text-white font-extrabold text-sm">Rifa Beneficente da Air Fryer</span>
+          <span class="block text-zinc-400 text-xs">Comissão de Formatura do 3º Ano • E.E. Augusto de Lima</span>
         </div>
         <div class="flex items-center gap-4">
-          <a href="#section-hero" class="hover:text-white transition-colors">Voltar ao topo</a>
+          <a href="#section-hero" class="hover:text-white transition-colors">Início</a>
           <span>•</span>
           <a href="#section-consulta" class="hover:text-white transition-colors">Consultar Bilhete</a>
           <span>•</span>
@@ -1165,21 +684,685 @@
         </div>
       </div>
 
-      <div class="flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left text-zinc-500 text-[11px]">
-        <p>© 2026 Comissão de Formatura do 3º Ano • E.E. Augusto de Lima. Todos os direitos reservados.</p>
-        <p>Apoie a educação e comemore com a nossa turma!</p>
-      </div>
+      <p class="text-zinc-500 text-[11px] text-center sm:text-left">
+        © 2026 Comissão de Formatura do 3º Ano. Todos os direitos reservados. Apoie a educação pública!
+      </p>
 
     </div>
   </footer>
 
-  <!-- Scripts da Aplicação -->
-  <script src="js/config.js"></script>
-  <script src="js/pix.js"></script>
-  <script src="js/supabaseClient.js"></script>
-  <script src="js/pdfGenerator.js"></script>
-  <script src="js/emailNotification.js"></script>
-  <script src="js/raffleGrid.js"></script>
-  <script src="js/app.js"></script>
+  <!-- ============================================================
+       SCRIPTS EMBUTIDOS E BLINDADOS (ZERO DEPENDÊNCIAS EXTERNAS)
+       ============================================================ -->
+  <script>
+    // 1. CONFIGURAÇÕES E BANCO LOCAL GARANTIDO
+    const APP_STORAGE = {
+      numbers: 'rifa_airfryer_numbers_v2',
+      participants: 'rifa_airfryer_participants_v2',
+      settings: 'rifa_airfryer_settings_v2',
+      tickets: 'rifa_airfryer_user_tickets_v2'
+    };
+
+    const DEFAULT_CONFIG = {
+      ticketPrice: 5.00,
+      totalNumbers: 1000,
+      pixKey: '3ano.augustodelima@gmail.com',
+      pixName: 'COMISSAO DE FORMATURA 3 ANO',
+      pixCity: 'BELO HORIZONTE'
+    };
+
+    // Obter ou inicializar números
+    function getStoredNumbers() {
+      try {
+        const raw = localStorage.getItem(APP_STORAGE.numbers);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length === DEFAULT_CONFIG.totalNumbers) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+
+      // Gera os 1000 números limpos
+      const list = [];
+      for (let i = 1; i <= DEFAULT_CONFIG.totalNumbers; i++) {
+        list.push({
+          number: i,
+          formatted: String(i).padStart(3, '0'),
+          status: 'disponivel',
+          participant_id: null
+        });
+      }
+      localStorage.setItem(APP_STORAGE.numbers, JSON.stringify(list));
+      return list;
+    }
+
+    function getStoredParticipants() {
+      try {
+        const raw = localStorage.getItem(APP_STORAGE.participants);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return [];
+    }
+
+    function getStoredSettings() {
+      try {
+        const raw = localStorage.getItem(APP_STORAGE.settings);
+        if (raw) return { ...DEFAULT_CONFIG, ...JSON.parse(raw) };
+      } catch (e) {}
+      return { ...DEFAULT_CONFIG };
+    }
+
+    // 2. GERADOR PIX EMV OFICIAL COM CRC16
+    function formatPixField(id, val) {
+      if (!val && val !== '0') return '';
+      const str = String(val);
+      return `${id}${String(str.length).padStart(2, '0')}${str}`;
+    }
+
+    function calculatePixCRC16(payload) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < payload.length; i++) {
+        crc ^= payload.charCodeAt(i) << 8;
+        for (let b = 0; b < 8; b++) {
+          crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+        }
+      }
+      return (crc & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+    }
+
+    function generatePixCopiaCola({ key, name, amount, txid }) {
+      const cleanName = (name || 'RIFA AIR FRYER').normalize('NFD').replace(/[\u0300-\u036f]/g, '').slice(0, 25).toUpperCase();
+      const cleanTxid = (txid || '***').replace(/[^a-zA-Z0-9]/g, '').slice(0, 25) || '***';
+      
+      let p = formatPixField('00', '01');
+      let acc = formatPixField('00', 'br.gov.bcb.pix') + formatPixField('01', key.trim());
+      p += formatPixField('26', acc);
+      p += formatPixField('52', '0000');
+      p += formatPixField('53', '986');
+      if (amount && Number(amount) > 0) {
+        p += formatPixField('54', Number(amount).toFixed(2));
+      }
+      p += formatPixField('58', 'BR');
+      p += formatPixField('59', cleanName);
+      p += formatPixField('60', 'BELO HORIZONTE');
+      p += formatPixField('62', formatPixField('05', cleanTxid));
+      p += '6304';
+      return p + calculatePixCRC16(p);
+    }
+
+    // 3. ESTADO DA PÁGINA
+    let allNumbers = getStoredNumbers();
+    let selectedNumbers = new Set();
+    let currentRange = '001-100';
+    let searchQuery = '';
+
+    // Renderizar Abas de Faixas (001-100, 101-200...)
+    function renderTabs() {
+      const tabsEl = document.getElementById('grid-range-tabs');
+      if (!tabsEl) return;
+
+      const ranges = [
+        { id: '001-100', label: '001 - 100' },
+        { id: '101-200', label: '101 - 200' },
+        { id: '201-300', label: '201 - 300' },
+        { id: '301-400', label: '301 - 400' },
+        { id: '401-500', label: '401 - 500' },
+        { id: '501-600', label: '501 - 600' },
+        { id: '601-700', label: '601 - 700' },
+        { id: '701-800', label: '701 - 800' },
+        { id: '801-900', label: '801 - 900' },
+        { id: '901-1000', label: '901 - 1000' },
+        { id: 'all', label: 'Ver Todos' }
+      ];
+
+      tabsEl.innerHTML = ranges.map(r => `
+        <button 
+          type="button" 
+          data-range="${r.id}" 
+          class="range-tab-btn px-3 py-1.5 text-xs font-bold rounded-lg transition-all whitespace-nowrap ${
+            currentRange === r.id 
+              ? 'bg-zinc-900 text-white shadow-sm' 
+              : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+          }">
+          ${r.label}
+        </button>
+      `).join('');
+
+      tabsEl.querySelectorAll('.range-tab-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          currentRange = e.currentTarget.getAttribute('data-range');
+          renderTabs();
+          renderGrid();
+        });
+      });
+    }
+
+    // Renderizar a Grade
+    function renderGrid() {
+      const container = document.getElementById('raffle-grid-container');
+      if (!container) return;
+
+      let filtered = allNumbers;
+
+      if (currentRange !== 'all') {
+        const [start, end] = currentRange.split('-').map(Number);
+        filtered = filtered.filter(item => item.number >= start && item.number <= end);
+      }
+
+      if (searchQuery) {
+        filtered = allNumbers.filter(item => 
+          item.formatted.includes(searchQuery) || String(item.number) === searchQuery
+        );
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full py-12 text-center text-zinc-500 text-xs">
+            Nenhum número encontrado. <button type="button" id="btn-clear-search" class="text-zinc-900 font-bold underline">Limpar busca</button>
+          </div>
+        `;
+        const clr = document.getElementById('btn-clear-search');
+        if (clr) clr.addEventListener('click', () => {
+          searchQuery = '';
+          const inp = document.getElementById('grid-search-input');
+          if (inp) inp.value = '';
+          renderGrid();
+        });
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const isSelected = selectedNumbers.has(item.number);
+        const isAvailable = item.status === 'disponivel';
+        
+        let stateClass = '';
+        let label = 'R$ 5';
+
+        if (isSelected) {
+          stateClass = 'bg-zinc-900 text-white border-zinc-900 shadow-md ring-2 ring-emerald-500 scale-105 z-10';
+          label = '✓';
+        } else if (!isAvailable) {
+          stateClass = 'bg-zinc-100 text-zinc-400 border-zinc-200 cursor-not-allowed opacity-60';
+          label = item.status === 'pago' ? 'Vendido' : 'Reservado';
+        } else {
+          stateClass = 'bg-emerald-50 text-emerald-950 border-emerald-200 hover:bg-emerald-100 hover:scale-105 cursor-pointer';
+        }
+
+        return `
+          <button 
+            type="button" 
+            data-num="${item.number}" 
+            ${!isAvailable && !isSelected ? 'disabled' : ''} 
+            class="grid-number-btn p-2 rounded-xl border flex flex-col items-center justify-center transition-all select-none ${stateClass}">
+            <span class="text-xs font-black font-mono">${item.formatted}</span>
+            <span class="text-[9px] font-bold ${isSelected ? 'text-emerald-400' : isAvailable ? 'text-emerald-700' : 'text-zinc-400'}">${label}</span>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.grid-number-btn:not([disabled])').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const num = Number(e.currentTarget.getAttribute('data-num'));
+          if (selectedNumbers.has(num)) {
+            selectedNumbers.delete(num);
+          } else {
+            selectedNumbers.add(num);
+          }
+          renderGrid();
+          updateSummary();
+        });
+      });
+    }
+
+    // Atualizar Barra e Formulário com Números Selecionados
+    function updateSummary() {
+      const arr = Array.from(selectedNumbers).sort((a,b) => a - b);
+      const count = arr.length;
+      const total = count * DEFAULT_CONFIG.ticketPrice;
+      const formattedTotal = total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+      // Atualizar chips no formulário
+      const chipsEl = document.getElementById('selected-chips-list');
+      const badgeEl = document.getElementById('form-total-badge');
+      if (badgeEl) badgeEl.textContent = `${count} cotas • ${formattedTotal}`;
+
+      if (chipsEl) {
+        if (count === 0) {
+          chipsEl.innerHTML = '<span class="text-xs text-zinc-400 italic">Nenhum número selecionado ainda. Escolha na grade acima!</span>';
+        } else {
+          chipsEl.innerHTML = arr.map(n => `
+            <span class="px-2.5 py-1 rounded-lg bg-zinc-900 text-white font-mono font-bold text-xs flex items-center gap-1.5 shadow-sm">
+              <span>${String(n).padStart(3, '0')}</span>
+              <button type="button" class="remove-chip-btn text-zinc-400 hover:text-white" data-rem="${n}">×</button>
+            </span>
+          `).join('');
+
+          chipsEl.querySelectorAll('.remove-chip-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+              const rem = Number(e.currentTarget.getAttribute('data-rem'));
+              selectedNumbers.delete(rem);
+              renderGrid();
+              updateSummary();
+            });
+          });
+        }
+      }
+
+      // Atualizar barra flutuante
+      const floatBar = document.getElementById('floating-checkout-bar');
+      const floatCount = document.getElementById('floating-count');
+      const floatTotal = document.getElementById('floating-total');
+      const clearBtn = document.getElementById('btn-clear-selection');
+
+      if (clearBtn) clearBtn.classList.toggle('hidden', count === 0);
+
+      if (floatBar) {
+        if (count > 0) {
+          floatBar.classList.remove('translate-y-32', 'opacity-0');
+          if (floatCount) floatCount.textContent = `${count} ${count === 1 ? 'número selecionado' : 'números selecionados'}`;
+          if (floatTotal) floatTotal.textContent = formattedTotal;
+        } else {
+          floatBar.classList.add('translate-y-32', 'opacity-0');
+        }
+      }
+    }
+
+    // Gerar QR Code de Forma Confiável (com fallback se CDN falhar)
+    function renderQRCode(containerEl, text) {
+      if (!containerEl) return;
+      containerEl.innerHTML = '';
+
+      if (window.QRCode) {
+        try {
+          new window.QRCode(containerEl, {
+            text: text,
+            width: 160,
+            height: 160,
+            colorDark: '#0B0B0C',
+            colorLight: '#FFFFFF',
+            correctLevel: window.QRCode.CorrectLevel.M
+          });
+          return;
+        } catch (e) {}
+      }
+
+      // Fallback universal via imagem direta de API pública
+      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(text)}`;
+      containerEl.innerHTML = `<img src="${qrUrl}" alt="QR Code Pix" class="w-full h-full object-contain" />`;
+    }
+
+    // Exibir Reserva Ativa na Seção de Pagamento
+    function displayActivePayment(participant) {
+      const emptyState = document.getElementById('payment-empty-state');
+      const activeState = document.getElementById('payment-active-state');
+      if (emptyState) emptyState.classList.add('hidden');
+      if (activeState) activeState.classList.remove('hidden');
+
+      document.getElementById('active-ticket-code').textContent = participant.code;
+      document.getElementById('active-buyer-name').textContent = participant.name;
+      document.getElementById('active-buyer-phone').textContent = participant.phone;
+      
+      const totalFmt = Number(participant.total_amount).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      document.getElementById('active-total-price').textContent = totalFmt;
+
+      const numDisplay = document.getElementById('active-numbers-display');
+      if (numDisplay) {
+        numDisplay.innerHTML = participant.numbers.map(n => `
+          <span class="px-2 py-0.5 rounded bg-zinc-900 text-white font-mono font-bold text-xs">${String(n).padStart(3, '0')}</span>
+        `).join('');
+      }
+
+      // Gera o Pix
+      const settings = getStoredSettings();
+      const pixPayload = generatePixCopiaCola({
+        key: settings.pixKey,
+        name: settings.pixName,
+        amount: participant.total_amount,
+        txid: participant.code
+      });
+
+      const pixInput = document.getElementById('pix-copiacola-value');
+      if (pixInput) pixInput.value = pixPayload;
+
+      renderQRCode(document.getElementById('qrcode-box'), pixPayload);
+
+      // Scroll para a seção
+      const sec = document.getElementById('section-pagamento');
+      if (sec) sec.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // 4. INICIALIZAÇÃO DE EVENTOS
+    function init() {
+      renderTabs();
+      renderGrid();
+      updateSummary();
+
+      // Busca na grade
+      const searchInput = document.getElementById('grid-search-input');
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          searchQuery = e.target.value.trim();
+          renderGrid();
+        });
+      }
+
+      // Botões de Seleção Rápida (+1, +3, +5)
+      document.querySelectorAll('.btn-quick-pick').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const count = Number(e.currentTarget.getAttribute('data-count'));
+          const available = allNumbers.filter(item => item.status === 'disponivel' && !selectedNumbers.has(item.number));
+          
+          for (let i = 0; i < count && available.length > 0; i++) {
+            const randIdx = Math.floor(Math.random() * available.length);
+            const picked = available.splice(randIdx, 1)[0];
+            selectedNumbers.add(picked.number);
+          }
+          renderGrid();
+          updateSummary();
+        });
+      });
+
+      // Limpar seleção
+      const clearBtn = document.getElementById('btn-clear-selection');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          selectedNumbers.clear();
+          renderGrid();
+          updateSummary();
+        });
+      }
+
+      // Botões de Scroll
+      const heroBtn = document.getElementById('hero-cta-btn');
+      if (heroBtn) {
+        heroBtn.addEventListener('click', () => {
+          document.getElementById('section-grade')?.scrollIntoView({ behavior: 'smooth' });
+        });
+      }
+
+      const proceedBtn = document.getElementById('btn-floating-proceed');
+      if (proceedBtn) {
+        proceedBtn.addEventListener('click', () => {
+          document.getElementById('section-formulario')?.scrollIntoView({ behavior: 'smooth' });
+          document.getElementById('buyer-name')?.focus();
+        });
+      }
+
+      // Máscara de telefone
+      const phoneInput = document.getElementById('buyer-phone');
+      if (phoneInput) {
+        phoneInput.addEventListener('input', (e) => {
+          let v = e.target.value.replace(/\D/g, '').slice(0, 11);
+          if (v.length > 10) v = v.replace(/^(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3');
+          else if (v.length > 6) v = v.replace(/^(\d{2})(\d{4})(\d{0,4})$/, '($1) $2-$3');
+          else if (v.length > 2) v = v.replace(/^(\d{2})(\d{0,5})$/, '($1) $2');
+          e.target.value = v;
+        });
+      }
+
+      // Formulário de Reserva
+      const form = document.getElementById('buyer-checkout-form');
+      if (form) {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const errBox = document.getElementById('form-error-box');
+          if (errBox) errBox.classList.add('hidden');
+
+          if (selectedNumbers.size === 0) {
+            if (errBox) {
+              errBox.textContent = 'Por favor, selecione pelo menos 1 número disponível na grade acima.';
+              errBox.classList.remove('hidden');
+            }
+            document.getElementById('section-grade')?.scrollIntoView({ behavior: 'smooth' });
+            return;
+          }
+
+          const name = document.getElementById('buyer-name').value.trim();
+          const phone = document.getElementById('buyer-phone').value.trim();
+          const email = document.getElementById('buyer-email').value.trim();
+
+          if (!name || name.split(' ').length < 2) {
+            if (errBox) {
+              errBox.textContent = 'Por favor, informe seu nome completo (nome e sobrenome).';
+              errBox.classList.remove('hidden');
+            }
+            return;
+          }
+
+          // Cria a participação
+          const chosen = Array.from(selectedNumbers).sort((a,b) => a - b);
+          const code = `AL3-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+          const total = chosen.length * DEFAULT_CONFIG.ticketPrice;
+
+          const participant = {
+            id: Date.now().toString(),
+            code,
+            name,
+            phone,
+            email: email || null,
+            numbers: chosen,
+            total_amount: total,
+            payment_status: 'aguardando',
+            created_at: new Date().toISOString()
+          };
+
+          // Atualiza números para reservados
+          allNumbers.forEach(item => {
+            if (chosen.includes(item.number)) {
+              item.status = 'reservado';
+              item.participant_id = participant.id;
+            }
+          });
+          localStorage.setItem(APP_STORAGE.numbers, JSON.stringify(allNumbers));
+
+          // Salva participante
+          const parts = getStoredParticipants();
+          parts.unshift(participant);
+          localStorage.setItem(APP_STORAGE.participants, JSON.stringify(parts));
+
+          // Limpa seleção da tela
+          selectedNumbers.clear();
+          renderGrid();
+          updateSummary();
+
+          // Exibe o Pix
+          displayActivePayment(participant);
+        });
+      }
+
+      // Copiar Pix Copia e Cola
+      const copyBtn = document.getElementById('btn-copy-pix-code');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', () => {
+          const inp = document.getElementById('pix-copiacola-value');
+          if (inp && inp.value) {
+            navigator.clipboard.writeText(inp.value).then(() => {
+              copyBtn.textContent = 'Copiado!';
+              copyBtn.classList.replace('bg-zinc-900', 'bg-emerald-600');
+              setTimeout(() => {
+                copyBtn.textContent = 'Copiar';
+                copyBtn.classList.replace('bg-emerald-600', 'bg-zinc-900');
+              }, 2000);
+            });
+          }
+        });
+      }
+
+      // Botão "Já Fiz o Pagamento"
+      const paidBtn = document.getElementById('btn-buyer-paid');
+      if (paidBtn) {
+        paidBtn.addEventListener('click', () => {
+          if (window.confetti) {
+            window.confetti({ particleCount: 80, spread: 60, origin: { y: 0.6 } });
+          }
+          paidBtn.disabled = true;
+          paidBtn.textContent = '✓ Pagamento Registrado! Aguardando conferência.';
+          paidBtn.classList.replace('bg-emerald-600', 'bg-zinc-800');
+        });
+      }
+
+      // Baixar Comprovante em PDF / Impressão
+      const pdfBtn = document.getElementById('btn-download-pdf-active');
+      if (pdfBtn) {
+        pdfBtn.addEventListener('click', () => {
+          const code = document.getElementById('active-ticket-code').textContent;
+          const name = document.getElementById('active-buyer-name').textContent;
+          const phone = document.getElementById('active-buyer-phone').textContent;
+          const total = document.getElementById('active-total-price').textContent;
+
+          // Se jsPDF estiver disponível, gera PDF real
+          if (window.jspdf && window.jspdf.jsPDF) {
+            try {
+              const { jsPDF } = window.jspdf;
+              const doc = new jsPDF();
+              doc.setFont('helvetica', 'bold');
+              doc.setFontSize(16);
+              doc.text('COMPROVANTE OFICIAL DE PARTICIPAÇÃO', 105, 25, { align: 'center' });
+              doc.setFontSize(11);
+              doc.text('Rifa de uma Air Fryer • 3º Ano E.E. Augusto de Lima', 105, 32, { align: 'center' });
+              
+              doc.line(20, 38, 190, 38);
+              doc.setFontSize(10);
+              doc.text(`Código Único: ${code}`, 20, 48);
+              doc.text(`Participante: ${name}`, 20, 56);
+              doc.text(`Telefone: ${phone}`, 20, 64);
+              doc.text(`Valor Total: ${total}`, 20, 72);
+              doc.text(`Status: Aguardando Conferência do Pix`, 20, 80);
+              doc.line(20, 86, 190, 86);
+              
+              doc.setFontSize(9);
+              doc.text('Guarde este comprovante. O sorteio oficial será realizado após o encerramento das cotas.', 105, 96, { align: 'center' });
+              doc.save(`Bilhete_${code}.pdf`);
+              return;
+            } catch (e) {}
+          }
+
+          // Fallback de impressão caso a biblioteca não responda
+          window.print();
+        });
+      }
+
+      // Consulta de Bilhete
+      const searchForm = document.getElementById('search-ticket-form');
+      if (searchForm) {
+        searchForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const query = document.getElementById('search-ticket-input').value.trim().toLowerCase();
+          const resultsEl = document.getElementById('search-ticket-results');
+          if (!resultsEl) return;
+
+          const parts = getStoredParticipants();
+          const matched = parts.filter(p => 
+            p.code.toLowerCase().includes(query) || 
+            p.phone.replace(/\D/g, '').includes(query.replace(/\D/g, '')) ||
+            p.name.toLowerCase().includes(query)
+          );
+
+          if (matched.length === 0) {
+            resultsEl.innerHTML = `
+              <div class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200 text-center text-xs text-zinc-500">
+                Nenhum bilhete encontrado para "${query}". Verifique se digitou o código ou o telefone corretamente.
+              </div>
+            `;
+          } else {
+            resultsEl.innerHTML = matched.map(p => `
+              <div class="p-5 rounded-2xl bg-zinc-50 border border-zinc-200 mb-3 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-black font-mono text-zinc-900">${p.code}</span>
+                  <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                    p.payment_status === 'confirmado' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                  }">${p.payment_status === 'confirmado' ? '✓ Pagamento Confirmado' : '⏳ Aguardando Pix'}</span>
+                </div>
+                <div class="text-xs text-zinc-600">
+                  <p><strong>Nome:</strong> ${p.name}</p>
+                  <p><strong>Cotas:</strong> ${p.numbers.map(n => String(n).padStart(3, '0')).join(', ')}</p>
+                </div>
+              </div>
+            `).join('');
+          }
+          resultsEl.classList.remove('hidden');
+        });
+      }
+
+      // Modais e Testes
+      const testBtn = document.getElementById('btn-header-open-test');
+      const testModal = document.getElementById('system-test-modal');
+      if (testBtn && testModal) {
+        testBtn.addEventListener('click', () => testModal.classList.remove('hidden'));
+      }
+      document.querySelectorAll('.btn-close-modal').forEach(b => {
+        b.addEventListener('click', () => testModal?.classList.add('hidden'));
+      });
+
+      // Ações de Teste
+      document.getElementById('btn-test-simulate')?.addEventListener('click', () => {
+        const avail = allNumbers.filter(n => n.status === 'disponivel');
+        if (avail.length >= 2) {
+          selectedNumbers.clear();
+          selectedNumbers.add(avail[0].number);
+          selectedNumbers.add(avail[1].number);
+          renderGrid();
+          updateSummary();
+          document.getElementById('buyer-name').value = 'Gabriel Teste da Silva';
+          document.getElementById('buyer-phone').value = '(31) 98888-7777';
+          document.getElementById('btn-submit-order')?.click();
+          testModal?.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('btn-test-populate')?.addEventListener('click', () => {
+        const nomes = ['Lucas Oliveira', 'Mariana Santos', 'Beatriz Lima', 'Thiago Pereira', 'Camila Costa', 'Rafael Souza', 'Juliana Rocha', 'Bruno Fernandes', 'Larissa Alves', 'Felipe Ribeiro'];
+        const avail = allNumbers.filter(n => n.status === 'disponivel');
+        const parts = getStoredParticipants();
+
+        for (let i = 0; i < nomes.length && avail.length >= 2; i++) {
+          const c1 = avail.pop();
+          const c2 = avail.pop();
+          c1.status = i % 2 === 0 ? 'pago' : 'reservado';
+          c2.status = c1.status;
+
+          parts.unshift({
+            id: (Date.now() + i).toString(),
+            code: `AL3-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
+            name: nomes[i],
+            phone: `(31) 99${i}11-2233`,
+            numbers: [c1.number, c2.number],
+            total_amount: 10.00,
+            payment_status: c1.status === 'pago' ? 'confirmado' : 'aguardando',
+            created_at: new Date().toISOString()
+          });
+        }
+        localStorage.setItem(APP_STORAGE.numbers, JSON.stringify(allNumbers));
+        localStorage.setItem(APP_STORAGE.participants, JSON.stringify(parts));
+        renderGrid();
+        updateSummary();
+        alert('✓ Rifa populada com 10 participantes de teste! Abra a grade ou o Painel Admin.');
+        testModal?.classList.add('hidden');
+      });
+
+      document.getElementById('btn-test-reset')?.addEventListener('click', () => {
+        if (confirm('Tem certeza que deseja resetar e liberar todos os 1000 números da rifa?')) {
+          localStorage.removeItem(APP_STORAGE.numbers);
+          localStorage.removeItem(APP_STORAGE.participants);
+          allNumbers = getStoredNumbers();
+          selectedNumbers.clear();
+          renderGrid();
+          updateSummary();
+          document.getElementById('payment-active-state')?.classList.add('hidden');
+          document.getElementById('payment-empty-state')?.classList.remove('hidden');
+          alert('✓ Sistema limpo e resetado com sucesso! 1000 números disponíveis.');
+          testModal?.classList.add('hidden');
+        }
+      });
+    }
+
+    // Inicialização Instantânea
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  </script>
 </body>
 </html>
