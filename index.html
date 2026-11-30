@@ -166,7 +166,7 @@
             <div class="grid grid-cols-3 gap-3 py-2 max-w-lg">
               <div class="p-3 rounded-2xl bg-white border border-zinc-200/90 shadow-sm text-center">
                 <span class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Preço</span>
-                <span class="block text-lg sm:text-xl font-black text-emerald-600 font-mono">R$ 5,00</span>
+                <span class="block text-lg sm:text-xl font-black text-emerald-600 font-mono dynamic-ticket-price">R$ 5,00</span>
               </div>
               <div class="p-3 rounded-2xl bg-white border border-zinc-200/90 shadow-sm text-center">
                 <span class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Total</span>
@@ -309,7 +309,7 @@
               Escolha seus Números da Sorte
             </h2>
             <p class="text-xs sm:text-sm text-zinc-500 mt-1">
-              Clique para selecionar. Cada número custa <strong class="text-zinc-900">R$ 5,00</strong>.
+              Clique para selecionar. Cada número custa <strong class="text-zinc-900 dynamic-ticket-price">R$ 5,00</strong>.
             </p>
           </div>
 
@@ -521,8 +521,19 @@
             <!-- Coluna QR Code & Copia e Cola -->
             <div class="lg:col-span-5 flex flex-col items-center text-center p-6 rounded-2xl bg-zinc-50 border border-zinc-200 space-y-4">
               
+              <!-- Aviso: Pix não configurado (aparece se admin ainda não cadastrou a chave) -->
+              <div id="pix-not-configured-warning" class="hidden w-full p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold text-left">
+                ⚠️ A chave Pix ainda não foi configurada. Acesse o <a href="admin.html" class="underline font-black">Painel Admin</a> → aba "Configurações Pix & Sistema" e cadastre a chave antes de receber pagamentos.
+              </div>
+
               <div id="qrcode-box" class="w-44 h-44 bg-white p-2.5 rounded-2xl border-2 border-zinc-200 flex items-center justify-center shadow-sm">
                 <!-- Renderizado via JS -->
+              </div>
+
+              <!-- Chave Pix para cópia manual -->
+              <div class="w-full text-left space-y-1">
+                <span class="block text-[11px] font-bold text-zinc-400 uppercase">Chave Pix</span>
+                <span id="pix-key-display" class="block text-xs font-mono font-bold text-zinc-900 break-all bg-white border border-zinc-200 rounded-xl px-3 py-2"></span>
               </div>
 
               <div class="w-full space-y-2">
@@ -541,6 +552,12 @@
                     Copiar
                   </button>
                 </div>
+              </div>
+
+              <!-- Instruções customizadas do admin -->
+              <div id="pix-instructions-box" class="hidden w-full p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs text-left">
+                <span class="font-bold block mb-1">ℹ️ Instruções dos Organizadores:</span>
+                <span id="pix-instructions-text"></span>
               </div>
 
               <button 
@@ -706,9 +723,16 @@
     const DEFAULT_CONFIG = {
       ticketPrice: 5.00,
       totalNumbers: 1000,
-      pixKey: '3ano.augustodelima@gmail.com',
+      pixKey: '',           // Configurar no Painel Admin → aba "Configurações Pix & Sistema"
+      pixType: 'email',
       pixName: 'COMISSAO DE FORMATURA 3 ANO',
-      pixCity: 'BELO HORIZONTE'
+      pixCity: 'BELO HORIZONTE',
+      pixInstructions: 'Após enviar o Pix, clique em "Já fiz o pagamento" para registrar.',
+      adminEmail: 'terceirao.augustodelima@gmail.com',
+      reservationTimeoutMinutes: 20,
+      supabaseUrl: '',
+      supabaseAnonKey: '',
+      adminPass: 'admin'
     };
 
     // Obter ou inicializar números
@@ -745,6 +769,7 @@
       return [];
     }
 
+    // Obter configurações (sempre prioriza o que foi salvo no Painel Admin)
     function getStoredSettings() {
       try {
         const raw = localStorage.getItem(APP_STORAGE.settings);
@@ -771,8 +796,9 @@
       return (crc & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
     }
 
-    function generatePixCopiaCola({ key, name, amount, txid }) {
-      const cleanName = (name || 'RIFA AIR FRYER').normalize('NFD').replace(/[\u0300-\u036f]/g, '').slice(0, 25).toUpperCase();
+    function generatePixCopiaCola({ key, name, city, amount, txid }) {
+      const cleanName = (name || 'RIFA AIR FRYER').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 ]/g, '').slice(0, 25).toUpperCase();
+      const cleanCity = (city || 'BELO HORIZONTE').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 ]/g, '').slice(0, 15).toUpperCase();
       const cleanTxid = (txid || '***').replace(/[^a-zA-Z0-9]/g, '').slice(0, 25) || '***';
       
       let p = formatPixField('00', '01');
@@ -785,17 +811,20 @@
       }
       p += formatPixField('58', 'BR');
       p += formatPixField('59', cleanName);
-      p += formatPixField('60', 'BELO HORIZONTE');
+      p += formatPixField('60', cleanCity);
       p += formatPixField('62', formatPixField('05', cleanTxid));
       p += '6304';
       return p + calculatePixCRC16(p);
     }
 
     // 3. ESTADO DA PÁGINA
+    const settings = getStoredSettings();
     let allNumbers = getStoredNumbers();
     let selectedNumbers = new Set();
     let currentRange = '001-100';
     let searchQuery = '';
+    // Preço dinâmico (vem das configurações do admin)
+    const TICKET_PRICE = Number(settings.ticketPrice) || 5.00;
 
     // Renderizar Abas de Faixas (001-100, 101-200...)
     function renderTabs() {
@@ -877,7 +906,7 @@
         const isAvailable = item.status === 'disponivel';
         
         let stateClass = '';
-        let label = 'R$ 5';
+        let label = `R$ ${TICKET_PRICE % 1 === 0 ? TICKET_PRICE.toFixed(0) : TICKET_PRICE.toFixed(2)}`;
 
         if (isSelected) {
           stateClass = 'bg-zinc-900 text-white border-zinc-900 shadow-md ring-2 ring-emerald-500 scale-105 z-10';
@@ -919,7 +948,7 @@
     function updateSummary() {
       const arr = Array.from(selectedNumbers).sort((a,b) => a - b);
       const count = arr.length;
-      const total = count * DEFAULT_CONFIG.ticketPrice;
+      const total = count * TICKET_PRICE;
       const formattedTotal = total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
       // Atualizar chips no formulário
@@ -1013,19 +1042,54 @@
         `).join('');
       }
 
-      // Gera o Pix
-      const settings = getStoredSettings();
-      const pixPayload = generatePixCopiaCola({
-        key: settings.pixKey,
-        name: settings.pixName,
-        amount: participant.total_amount,
-        txid: participant.code
-      });
+      // Busca configurações atualizadas do admin
+      const cfg = getStoredSettings();
+      const pixKey   = (cfg.pixKey || '').trim();
+      const pixName  = (cfg.pixName || 'COMISSAO 3 ANO').trim();
+      const pixCity  = (cfg.pixCity || 'BELO HORIZONTE').trim();
+
+      // Aviso se a chave Pix ainda não foi configurada
+      const warningBox = document.getElementById('pix-not-configured-warning');
+      if (warningBox) {
+        if (!pixKey) {
+          warningBox.classList.remove('hidden');
+        } else {
+          warningBox.classList.add('hidden');
+        }
+      }
+
+      // Instruções customizadas do admin
+      const instrBox = document.getElementById('pix-instructions-text');
+      if (instrBox && cfg.pixInstructions) {
+        instrBox.textContent = cfg.pixInstructions;
+        instrBox.parentElement?.classList.remove('hidden');
+      }
+
+      // Exibe a chave Pix para cópia manual
+      const keyDisplay = document.getElementById('pix-key-display');
+      if (keyDisplay) keyDisplay.textContent = pixKey || 'Aguardando configuração no painel admin';
+
+      // Gera o payload Pix
+      let pixPayload = '';
+      if (pixKey) {
+        pixPayload = generatePixCopiaCola({
+          key: pixKey,
+          name: pixName,
+          city: pixCity,
+          amount: participant.total_amount,
+          txid: participant.code
+        });
+      }
 
       const pixInput = document.getElementById('pix-copiacola-value');
-      if (pixInput) pixInput.value = pixPayload;
+      if (pixInput) pixInput.value = pixPayload || 'Configure a chave Pix no Painel Admin primeiro.';
 
-      renderQRCode(document.getElementById('qrcode-box'), pixPayload);
+      if (pixPayload) {
+        renderQRCode(document.getElementById('qrcode-box'), pixPayload);
+      } else {
+        const qrBox = document.getElementById('qrcode-box');
+        if (qrBox) qrBox.innerHTML = '<div class="text-xs text-zinc-400 text-center p-2">Configure a chave Pix no painel para gerar o QR Code.</div>';
+      }
 
       // Scroll para a seção
       const sec = document.getElementById('section-pagamento');
@@ -1037,6 +1101,14 @@
       renderTabs();
       renderGrid();
       updateSummary();
+
+      // Aplica preço dinâmico nas telas
+      const priceStr = TICKET_PRICE % 1 === 0
+        ? `R$ ${TICKET_PRICE.toFixed(0)},00`
+        : `R$ ${TICKET_PRICE.toFixed(2).replace('.', ',')}`;
+      document.querySelectorAll('.dynamic-ticket-price').forEach(el => {
+        el.textContent = priceStr;
+      });
 
       // Busca na grade
       const searchInput = document.getElementById('grid-search-input');
@@ -1133,7 +1205,7 @@
           // Cria a participação
           const chosen = Array.from(selectedNumbers).sort((a,b) => a - b);
           const code = `AL3-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
-          const total = chosen.length * DEFAULT_CONFIG.ticketPrice;
+          const total = chosen.length * TICKET_PRICE;
 
           const participant = {
             id: Date.now().toString(),

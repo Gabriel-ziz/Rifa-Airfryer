@@ -10,7 +10,8 @@
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   
-  <!-- Canvas Confetti -->
+  <!-- Supabase JS & Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
 
   <style>
@@ -96,12 +97,20 @@
             ADM
           </div>
           <div>
-            <span class="block text-xs font-bold uppercase tracking-wider text-emerald-400">Painel de Gestão</span>
+            <div class="flex items-center gap-2">
+              <span class="block text-xs font-bold uppercase tracking-wider text-emerald-400">Painel de Gestão</span>
+              <span id="badge-supabase-status" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-zinc-800 text-zinc-400 border border-zinc-700">
+                💾 Modo Local
+              </span>
+            </div>
             <span class="block text-sm sm:text-base font-extrabold tracking-tight">Rifa da Air Fryer</span>
           </div>
         </div>
 
         <div class="flex items-center gap-3">
+          <button type="button" id="btn-refresh-data" class="px-3 py-1.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-300 transition-colors flex items-center gap-1.5" title="Recarregar Dados">
+            <span>🔄</span> Atualizar
+          </button>
           <a href="index.html" target="_blank" class="px-3 py-1.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-300 transition-colors flex items-center gap-1.5">
             <span>🌐 Ver Site</span>
           </a>
@@ -145,7 +154,7 @@
           <div class="w-full bg-zinc-100 rounded-full h-2.5 overflow-hidden">
             <div id="stat-progress-bar" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
           </div>
-          <span class="block text-[11px] text-zinc-500">Meta: R$ 5.000,00 (1000 cotas)</span>
+          <span class="block text-[11px] text-zinc-500" id="stat-target-desc">Meta: R$ 5.000,00 (1000 cotas)</span>
         </div>
 
       </div>
@@ -159,7 +168,7 @@
           🎲 Sorteio Oficial
         </button>
         <button type="button" class="tab-btn px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all bg-zinc-100 text-zinc-600 hover:bg-zinc-200" data-tab="tab-config">
-          ⚙️ Configurações Pix
+          ⚙️ Configurações Pix & Sistema
         </button>
       </div>
 
@@ -267,54 +276,156 @@
       </div>
 
       <!-- ==========================================
-           ABA 3: CONFIGURAÇÕES PIX & SISTEMA
+           ABA 3: TODAS AS CONFIGURAÇÕES (COMPLETA)
            ========================================== -->
-      <div id="tab-config" class="tab-panel hidden space-y-6">
+      <div id="tab-config" class="tab-panel hidden space-y-8 max-w-3xl mx-auto">
         
-        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-zinc-200 shadow-sm max-w-2xl mx-auto space-y-6">
-          
-          <div>
-            <h3 class="text-lg font-black uppercase text-zinc-900">Configurações da Chave Pix</h3>
-            <p class="text-xs text-zinc-500">Altere a chave e titular que receberão os pagamentos da rifa.</p>
+        <form id="config-form" class="space-y-8">
+
+          <!-- 1. Dados do Pix Oficial -->
+          <div class="bg-white rounded-3xl p-6 sm:p-8 border border-zinc-200 shadow-sm space-y-5">
+            <div class="border-b border-zinc-100 pb-3">
+              <h3 class="text-base font-black uppercase text-zinc-900 flex items-center gap-2">
+                <span>💳</span> Dados da Chave Pix
+              </h3>
+              <p class="text-xs text-zinc-500">Esses dados serão utilizados para gerar o QR Code e o Copia-e-Cola dos compradores.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Chave Pix <span class="text-red-500">*</span></label>
+                <input type="text" id="cfg-pix-key" required placeholder="Ex: email@escola.com ou CPF..." class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 text-xs font-mono font-bold focus:ring-2 focus:ring-zinc-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Tipo de Chave</label>
+                <select id="cfg-pix-type" class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 text-xs font-bold bg-white focus:ring-2 focus:ring-zinc-900">
+                  <option value="aleatoria">Chave Aleatória (EVP)</option>
+                  <option value="cpf">CPF</option>
+                  <option value="cnpj">CNPJ</option>
+                  <option value="telefone">Telefone</option>
+                  <option value="email">E-mail</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Nome do Titular da Conta <span class="text-red-500">*</span></label>
+                <input type="text" id="cfg-pix-name" required placeholder="Ex: COMISSAO 3 ANO FORMATURA" class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 text-xs font-semibold focus:ring-2 focus:ring-zinc-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Cidade do Titular</label>
+                <input type="text" id="cfg-pix-city" placeholder="BELO HORIZONTE" class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 text-xs font-semibold focus:ring-2 focus:ring-zinc-900" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Instruções de Pagamento aos Compradores</label>
+              <textarea id="cfg-pix-instructions" rows="2" placeholder="Ex: Após realizar a transferência, clique em 'Já fiz o pagamento' para conferência..." class="w-full px-4 py-2 rounded-xl border border-zinc-300 text-xs font-semibold focus:ring-2 focus:ring-zinc-900"></textarea>
+            </div>
           </div>
 
-          <form id="config-form" class="space-y-4">
-            <div>
-              <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Chave Pix</label>
-              <input type="text" id="cfg-pix-key" required class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 text-xs font-mono font-bold" />
+          <!-- 2. Regras e Valores da Campanha -->
+          <div class="bg-white rounded-3xl p-6 sm:p-8 border border-zinc-200 shadow-sm space-y-5">
+            <div class="border-b border-zinc-100 pb-3">
+              <h3 class="text-base font-black uppercase text-zinc-900 flex items-center gap-2">
+                <span>⚙️</span> Regras Financeiras e Tempo
+              </h3>
+              <p class="text-xs text-zinc-500">Defina o preço das cotas e regras de reserva.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Preço por Cota (R$)</label>
+                <input type="number" id="cfg-ticket-price" step="0.50" min="1" value="5.00" class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 text-xs font-mono font-bold focus:ring-2 focus:ring-zinc-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Expiração da Reserva (min)</label>
+                <input type="number" id="cfg-timeout-mins" min="5" value="20" class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 text-xs font-mono font-bold focus:ring-2 focus:ring-zinc-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">E-mail Administrativo</label>
+                <input type="email" id="cfg-admin-email" placeholder="comissao@gmail.com" class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 text-xs font-semibold focus:ring-2 focus:ring-zinc-900" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Integração com Banco Supabase na Nuvem (Opcional) -->
+          <div class="bg-white rounded-3xl p-6 sm:p-8 border border-zinc-200 shadow-sm space-y-5">
+            <div class="border-b border-zinc-100 pb-3 flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-black uppercase text-zinc-900 flex items-center gap-2">
+                  <span>☁️</span> Conexão Supabase na Nuvem (Opcional)
+                </h3>
+                <p class="text-xs text-zinc-500">Permite sincronização em tempo real entre todos os celulares e computadores.</p>
+              </div>
+              <span id="supabase-live-pill" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-zinc-100 text-zinc-600">Não Conectado</span>
+            </div>
+
+            <div class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Project URL do Supabase</label>
+                <input type="url" id="cfg-supabase-url" placeholder="https://xyzcompany.supabase.co" class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 text-xs font-mono focus:ring-2 focus:ring-zinc-900" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Anon Public API Key do Supabase</label>
+                <input type="password" id="cfg-supabase-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 text-xs font-mono focus:ring-2 focus:ring-zinc-900" />
+              </div>
+
+              <div class="flex items-center gap-3">
+                <button type="button" id="btn-test-supabase" class="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-extrabold transition-colors">
+                  🔌 Testar Conexão com Supabase
+                </button>
+                <span id="supabase-test-feedback" class="text-xs font-bold"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Segurança do Acesso -->
+          <div class="bg-white rounded-3xl p-6 sm:p-8 border border-zinc-200 shadow-sm space-y-4">
+            <div class="border-b border-zinc-100 pb-3">
+              <h3 class="text-base font-black uppercase text-zinc-900 flex items-center gap-2">
+                <span>🔐</span> Segurança do Painel Admin
+              </h3>
+              <p class="text-xs text-zinc-500">Troque a senha padrão inicial (admin) por uma senha segura da comissão.</p>
             </div>
 
             <div>
-              <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Nome do Titular da Conta</label>
-              <input type="text" id="cfg-pix-name" required class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 text-xs font-semibold" />
+              <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Nova Senha</label>
+              <input type="text" id="cfg-admin-pass" placeholder="Deixe em branco para manter a senha atual" class="w-full max-w-sm px-4 py-2.5 rounded-xl border border-zinc-300 text-xs font-semibold focus:ring-2 focus:ring-zinc-900" />
             </div>
+          </div>
 
+          <!-- Botão Salvar Geral -->
+          <div class="p-4 rounded-2xl bg-zinc-900 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
             <div>
-              <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Nova Senha do Painel Admin</label>
-              <input type="text" id="cfg-admin-pass" placeholder="Deixe em branco para manter a atual" class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 text-xs font-semibold" />
+              <strong class="block text-sm font-bold">Salvar Todas as Configurações</strong>
+              <span class="block text-xs text-zinc-400">As alterações passam a valer imediatamente para a rifa.</span>
             </div>
-
-            <div class="pt-2 flex items-center justify-between">
-              <button type="submit" class="px-6 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-extrabold text-xs uppercase tracking-wider transition-all">
+            <div class="flex items-center gap-3">
+              <span id="cfg-save-feedback" class="hidden text-xs font-bold text-emerald-400">✓ Salvo com sucesso!</span>
+              <button type="submit" class="px-8 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-xs uppercase tracking-wider shadow-md transition-all">
                 Salvar Alterações
               </button>
-              <span id="cfg-save-feedback" class="hidden text-xs font-bold text-emerald-600">✓ Configurações salvas!</span>
             </div>
-          </form>
-
-          <hr class="border-zinc-200" />
-
-          <!-- Resetar Tudo -->
-          <div class="p-4 rounded-2xl bg-red-50 border border-red-200 space-y-3">
-            <div>
-              <strong class="block text-xs font-bold text-red-900">Zerar e Limpar Todos os Dados</strong>
-              <p class="text-[11px] text-red-700">Apaga todas as participações e restaura os 1000 números para disponíveis.</p>
-            </div>
-            <button type="button" id="btn-admin-reset-system" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold uppercase tracking-wider transition-colors">
-              Resetar Grade & Participantes
-            </button>
           </div>
 
+        </form>
+
+        <hr class="border-zinc-200" />
+
+        <!-- 5. Manutenção e Reset de Dados -->
+        <div class="p-6 rounded-3xl bg-red-50 border border-red-200 space-y-4">
+          <div>
+            <strong class="block text-sm font-bold text-red-950">⚠️ Área de Manutenção: Zerar Sistema</strong>
+            <p class="text-xs text-red-700 mt-1">
+              Apaga todos os compradores de teste e restaura todos os 1.000 números para disponíveis. Utilize esta ação antes do lançamento oficial.
+            </p>
+          </div>
+          <button type="button" id="btn-admin-reset-system" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold uppercase tracking-wider transition-colors shadow-sm">
+            🔄 Resetar Grade e Participantes
+          </button>
         </div>
 
       </div>
@@ -324,7 +435,7 @@
   </div>
 
   <!-- ============================================================
-       SCRIPTS ADMINISTRATIVOS AUTOCONTIDOS (100% GARANTIDO)
+       SCRIPTS ADMINISTRATIVOS COMPLETOS E BLINDADOS
        ============================================================ -->
   <script>
     const APP_STORAGE = {
@@ -338,9 +449,18 @@
       ticketPrice: 5.00,
       totalNumbers: 1000,
       pixKey: '3ano.augustodelima@gmail.com',
+      pixType: 'email',
       pixName: 'COMISSAO DE FORMATURA 3 ANO',
+      pixCity: 'BELO HORIZONTE',
+      pixInstructions: 'Após enviar o Pix, informe seus dados no formulário e baixe seu comprovante.',
+      adminEmail: 'terceirao.augustodelima@gmail.com',
+      reservationTimeoutMinutes: 20,
+      supabaseUrl: '',
+      supabaseAnonKey: '',
       adminPass: 'admin'
     };
+
+    let supabaseClient = null;
 
     function getStoredNumbers() {
       try {
@@ -366,6 +486,26 @@
       return { ...DEFAULT_CONFIG };
     }
 
+    // Inicializa Supabase se configurado
+    function initSupabase() {
+      const cfg = getStoredSettings();
+      if (cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase) {
+        try {
+          supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+          document.getElementById('badge-supabase-status').textContent = '☁️ Supabase Conectado';
+          document.getElementById('badge-supabase-status').className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-800';
+          document.getElementById('supabase-live-pill').textContent = '✓ Conectado';
+          document.getElementById('supabase-live-pill').className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
+          return;
+        } catch (e) {}
+      }
+      supabaseClient = null;
+      document.getElementById('badge-supabase-status').textContent = '💾 Modo Local';
+      document.getElementById('badge-supabase-status').className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-zinc-800 text-zinc-400 border border-zinc-700';
+      document.getElementById('supabase-live-pill').textContent = 'Não Conectado';
+      document.getElementById('supabase-live-pill').className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-zinc-100 text-zinc-600';
+    }
+
     // 1. SISTEMA DE LOGIN SEGURO E IMEDIATO
     function checkAuth() {
       const isAuth = sessionStorage.getItem(APP_STORAGE.auth) === 'true';
@@ -375,6 +515,7 @@
       if (isAuth) {
         if (loginSec) loginSec.classList.add('hidden');
         if (dashSec) dashSec.classList.remove('hidden');
+        initSupabase();
         loadDashboard();
       } else {
         if (loginSec) loginSec.classList.remove('hidden');
@@ -383,10 +524,21 @@
     }
 
     // 2. DASHBOARD E MÉTRICAS
-    function loadDashboard() {
-      const parts = getStoredParticipants();
-      const nums = getStoredNumbers();
+    async function loadDashboard() {
+      let parts = getStoredParticipants();
+      let nums = getStoredNumbers();
       const settings = getStoredSettings();
+
+      // Se Supabase estiver conectado, sincroniza em background
+      if (supabaseClient) {
+        try {
+          const { data: dbParts } = await supabaseClient.from('participants').select('*').order('created_at', { ascending: false });
+          if (dbParts) {
+            parts = dbParts;
+            localStorage.setItem(APP_STORAGE.participants, JSON.stringify(parts));
+          }
+        } catch (e) {}
+      }
 
       // Cálculo de métricas
       let paidTotal = 0;
@@ -405,7 +557,9 @@
       });
 
       const freeCount = Math.max(0, 1000 - paidCotas - pendingCotas);
-      const pct = Math.min(100, Math.round((paidTotal / 5000) * 100));
+      const ticketPrice = Number(settings.ticketPrice) || 5.00;
+      const targetMoney = 1000 * ticketPrice;
+      const pct = Math.min(100, Math.round((paidTotal / targetMoney) * 100));
 
       document.getElementById('stat-total-money').textContent = paidTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
       document.getElementById('stat-paid-count').textContent = `${paidCotas} cotas confirmadas`;
@@ -416,12 +570,21 @@
       document.getElementById('stat-free-count').textContent = freeCount;
       document.getElementById('stat-progress-text').textContent = `${pct}%`;
       document.getElementById('stat-progress-bar').style.width = `${pct}%`;
+      document.getElementById('stat-target-desc').textContent = `Meta: ${targetMoney.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} (1000 cotas)`;
 
       document.getElementById('draw-eligible-count').textContent = `${paidCotas} cotas confirmadas aptas para concorrer.`;
 
-      // Preenche form de configs
-      document.getElementById('cfg-pix-key').value = settings.pixKey;
-      document.getElementById('cfg-pix-name').value = settings.pixName;
+      // Preenche todos os campos de configurações
+      document.getElementById('cfg-pix-key').value = settings.pixKey || '';
+      document.getElementById('cfg-pix-type').value = settings.pixType || 'aleatoria';
+      document.getElementById('cfg-pix-name').value = settings.pixName || '';
+      document.getElementById('cfg-pix-city').value = settings.pixCity || 'BELO HORIZONTE';
+      document.getElementById('cfg-pix-instructions').value = settings.pixInstructions || '';
+      document.getElementById('cfg-ticket-price').value = settings.ticketPrice || 5.00;
+      document.getElementById('cfg-timeout-mins').value = settings.reservationTimeoutMinutes || 20;
+      document.getElementById('cfg-admin-email').value = settings.adminEmail || '';
+      document.getElementById('cfg-supabase-url').value = settings.supabaseUrl || '';
+      document.getElementById('cfg-supabase-key').value = settings.supabaseAnonKey || '';
 
       renderParticipantsTable();
     }
@@ -507,7 +670,7 @@
     }
 
     // Confirmar Pagamento Pix
-    function confirmPayment(id) {
+    async function confirmPayment(id) {
       const parts = getStoredParticipants();
       const nums = getStoredNumbers();
       const p = parts.find(x => x.id === id);
@@ -524,16 +687,25 @@
 
         localStorage.setItem(APP_STORAGE.participants, JSON.stringify(parts));
         localStorage.setItem(APP_STORAGE.numbers, JSON.stringify(nums));
+
+        // Sync Supabase se conectado
+        if (supabaseClient) {
+          try {
+            await supabaseClient.from('participants').update({ payment_status: 'confirmado', confirmed_at: p.confirmed_at }).eq('id', id);
+            await supabaseClient.from('raffle_numbers').update({ status: 'pago' }).in('number', p.numbers);
+          } catch (e) {}
+        }
+
         loadDashboard();
 
         if (window.confetti) {
-          window.confetti({ particleCount: 50, spread: 45, origin: { y: 0.7 } });
+          window.confetti({ particleCount: 60, spread: 50, origin: { y: 0.7 } });
         }
       }
     }
 
     // Cancelar Participação e Liberar Números
-    function cancelParticipant(id) {
+    async function cancelParticipant(id) {
       let parts = getStoredParticipants();
       const nums = getStoredNumbers();
       const p = parts.find(x => x.id === id);
@@ -549,6 +721,15 @@
         parts = parts.filter(x => x.id !== id);
         localStorage.setItem(APP_STORAGE.participants, JSON.stringify(parts));
         localStorage.setItem(APP_STORAGE.numbers, JSON.stringify(nums));
+
+        // Sync Supabase se conectado
+        if (supabaseClient) {
+          try {
+            await supabaseClient.from('participants').delete().eq('id', id);
+            await supabaseClient.from('raffle_numbers').update({ status: 'disponivel', participant_id: null }).in('number', p.numbers);
+          } catch (e) {}
+        }
+
         loadDashboard();
       }
     }
@@ -561,7 +742,7 @@
         return;
       }
 
-      let csv = '\uFEFF'; // BOM para garantir acentos corretos no Excel
+      let csv = '\uFEFF'; // BOM UTF-8
       csv += 'Código;Nome Completo;Telefone;E-mail;Cotas;Quantidade;Valor Total;Status;Data\n';
 
       parts.forEach(p => {
@@ -614,7 +795,6 @@
         if (counter > 35) {
           clearInterval(interval);
           
-          // Sorteia o vencedor real entre os confirmados
           const winnerIndex = Math.floor(Math.random() * allConfirmedNumbers.length);
           const winner = allConfirmedNumbers[winnerIndex];
 
@@ -670,6 +850,12 @@
         checkAuth();
       });
 
+      // Atualizar dados
+      document.getElementById('btn-refresh-data')?.addEventListener('click', () => {
+        loadDashboard();
+        alert('✓ Dados atualizados!');
+      });
+
       // Abas
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -696,21 +882,80 @@
       // Sorteio
       document.getElementById('btn-trigger-draw')?.addEventListener('click', triggerDraw);
 
-      // Configurações
-      document.getElementById('config-form')?.addEventListener('submit', (e) => {
+      // Testar Conexão Supabase
+      document.getElementById('btn-test-supabase')?.addEventListener('click', async () => {
+        const url = document.getElementById('cfg-supabase-url').value.trim();
+        const key = document.getElementById('cfg-supabase-key').value.trim();
+        const fb = document.getElementById('supabase-test-feedback');
+
+        if (!url || !key) {
+          fb.textContent = '❌ Preencha a URL e a Anon Key antes de testar.';
+          fb.className = 'text-xs font-bold text-red-600';
+          return;
+        }
+
+        fb.textContent = 'Testando conexão...';
+        fb.className = 'text-xs font-bold text-amber-600';
+
+        try {
+          const testClient = window.supabase.createClient(url, key);
+          const { error } = await testClient.from('settings').select('id').limit(1);
+          if (!error) {
+            fb.textContent = '✓ Conectado ao Supabase com sucesso!';
+            fb.className = 'text-xs font-bold text-emerald-600';
+          } else {
+            fb.textContent = `Aviso: Conectou, mas tabela 'settings' retornou: ${error.message}`;
+            fb.className = 'text-xs font-bold text-amber-600';
+          }
+        } catch (err) {
+          fb.textContent = `❌ Erro de conexão: ${err.message}`;
+          fb.className = 'text-xs font-bold text-red-600';
+        }
+      });
+
+      // Salvar Configurações
+      document.getElementById('config-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const settings = getStoredSettings();
+        
         settings.pixKey = document.getElementById('cfg-pix-key').value.trim();
+        settings.pixType = document.getElementById('cfg-pix-type').value;
         settings.pixName = document.getElementById('cfg-pix-name').value.trim();
+        settings.pixCity = document.getElementById('cfg-pix-city').value.trim() || 'BELO HORIZONTE';
+        settings.pixInstructions = document.getElementById('cfg-pix-instructions').value.trim();
+        settings.ticketPrice = parseFloat(document.getElementById('cfg-ticket-price').value) || 5.00;
+        settings.reservationTimeoutMinutes = parseInt(document.getElementById('cfg-timeout-mins').value, 10) || 20;
+        settings.adminEmail = document.getElementById('cfg-admin-email').value.trim();
+        settings.supabaseUrl = document.getElementById('cfg-supabase-url').value.trim();
+        settings.supabaseAnonKey = document.getElementById('cfg-supabase-key').value.trim();
         
         const newPass = document.getElementById('cfg-admin-pass').value.trim();
         if (newPass) settings.adminPass = newPass;
 
         localStorage.setItem(APP_STORAGE.settings, JSON.stringify(settings));
+
+        // Se Supabase estiver conectado, sincroniza settings nele também
+        initSupabase();
+        if (supabaseClient) {
+          try {
+            await supabaseClient.from('settings').upsert({
+              id: 'general',
+              pix_key: settings.pixKey,
+              pix_name: settings.pixName,
+              pix_type: settings.pixType,
+              pix_instructions: settings.pixInstructions,
+              admin_email: settings.adminEmail,
+              reservation_timeout_minutes: settings.reservationTimeoutMinutes,
+              ticket_price: settings.ticketPrice,
+              updated_at: new Date().toISOString()
+            });
+          } catch (e) {}
+        }
         
         const feedback = document.getElementById('cfg-save-feedback');
         feedback?.classList.remove('hidden');
-        setTimeout(() => feedback?.classList.add('hidden'), 2500);
+        setTimeout(() => feedback?.classList.add('hidden'), 3000);
+        loadDashboard();
       });
 
       // Reset
