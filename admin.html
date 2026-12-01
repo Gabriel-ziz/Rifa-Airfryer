@@ -363,9 +363,13 @@
             </div>
 
             <div class="space-y-4">
+              <div class="p-3 rounded-xl bg-zinc-50 border border-zinc-200 text-[11px] text-zinc-600 leading-relaxed">
+                <strong>Onde pegar:</strong> No Supabase, vá em <strong>Project Settings (⚙️) &gt; Data API</strong>. Copie a <strong>Project URL</strong> (formato <code class="bg-zinc-200 px-1 rounded">https://letras.supabase.co</code>) e em <strong>API Keys</strong> copie a chave <strong>anon public</strong>.
+              </div>
+
               <div>
                 <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Project URL do Supabase</label>
-                <input type="url" id="cfg-supabase-url" placeholder="https://xyzcompany.supabase.co" class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 text-xs font-mono focus:ring-2 focus:ring-zinc-900" />
+                <input type="text" id="cfg-supabase-url" placeholder="https://xyzcompany.supabase.co" class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 text-xs font-mono focus:ring-2 focus:ring-zinc-900" />
               </div>
 
               <div>
@@ -373,7 +377,7 @@
                 <input type="password" id="cfg-supabase-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 text-xs font-mono focus:ring-2 focus:ring-zinc-900" />
               </div>
 
-              <div class="flex items-center gap-3">
+              <div class="flex flex-wrap items-center gap-3">
                 <button type="button" id="btn-test-supabase" class="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-extrabold transition-colors">
                   🔌 Testar Conexão com Supabase
                 </button>
@@ -448,15 +452,15 @@
     const DEFAULT_CONFIG = {
       ticketPrice: 5.00,
       totalNumbers: 1000,
-      pixKey: '3ano.augustodelima@gmail.com',
-      pixType: 'email',
-      pixName: 'COMISSAO DE FORMATURA 3 ANO',
+      pixKey: '02011847613',
+      pixType: 'cpf',
+      pixName: 'Yago Luiz Nascimento Pereira',
       pixCity: 'BELO HORIZONTE',
-      pixInstructions: 'Após enviar o Pix, informe seus dados no formulário e baixe seu comprovante.',
+      pixInstructions: 'Após enviar o Pix, clique em "Já fiz o pagamento" para registrar.',
       adminEmail: 'terceirao.augustodelima@gmail.com',
       reservationTimeoutMinutes: 20,
-      supabaseUrl: '',
-      supabaseAnonKey: '',
+      supabaseUrl: 'https://hizuwbmnszmzjadwtvpy.supabase.co',
+      supabaseAnonKey: 'sb_publishable_NKISItasY_Bs2UQm38wXxw__eE5CA3O',
       adminPass: 'admin'
     };
 
@@ -481,17 +485,50 @@
     function getStoredSettings() {
       try {
         const raw = localStorage.getItem(APP_STORAGE.settings);
-        if (raw) return { ...DEFAULT_CONFIG, ...JSON.parse(raw) };
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const merged = { ...DEFAULT_CONFIG };
+          Object.keys(parsed).forEach(k => {
+            if (parsed[k] !== '' && parsed[k] !== null && parsed[k] !== undefined) {
+              merged[k] = parsed[k];
+            }
+          });
+          if (merged.supabaseUrl) {
+            merged.supabaseUrl = normalizeSupabaseUrl(merged.supabaseUrl);
+          }
+          return merged;
+        }
       } catch (e) {}
       return { ...DEFAULT_CONFIG };
+    }
+
+    // Normaliza e corrige URL do Supabase caso o usuário cole a URL do Dashboard ou com caminho extra
+    function normalizeSupabaseUrl(raw) {
+      if (!raw) return '';
+      let url = raw.trim();
+      // Se colou URL do dashboard: https://supabase.com/dashboard/project/xyz...
+      const dashMatch = url.match(/supabase\.com\/dashboard\/project\/([a-zA-Z0-9_-]+)/);
+      if (dashMatch && dashMatch[1]) {
+        return `https://${dashMatch[1]}.supabase.co`;
+      }
+      // Remove caminhos extras após .supabase.co (ex: /rest/v1, /)
+      try {
+        if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+        const parsed = new URL(url);
+        return `${parsed.protocol}//${parsed.host}`;
+      } catch (e) {
+        return url.replace(/\/+$/, '');
+      }
     }
 
     // Inicializa Supabase se configurado
     function initSupabase() {
       const cfg = getStoredSettings();
-      if (cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase) {
+      const cleanUrl = normalizeSupabaseUrl(cfg.supabaseUrl);
+      const cleanKey = (cfg.supabaseAnonKey || '').trim();
+      if (cleanUrl && cleanKey && window.supabase) {
         try {
-          supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+          supabaseClient = window.supabase.createClient(cleanUrl, cleanKey);
           document.getElementById('badge-supabase-status').textContent = '☁️ Supabase Conectado';
           document.getElementById('badge-supabase-status').className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-800';
           document.getElementById('supabase-live-pill').textContent = '✓ Conectado';
@@ -532,10 +569,17 @@
       // Se Supabase estiver conectado, sincroniza em background
       if (supabaseClient) {
         try {
-          const { data: dbParts } = await supabaseClient.from('participants').select('*').order('created_at', { ascending: false });
+          const [{ data: dbParts }, { data: dbNums }] = await Promise.all([
+            supabaseClient.from('participants').select('*').order('created_at', { ascending: false }),
+            supabaseClient.from('raffle_numbers').select('*').order('number', { ascending: true })
+          ]);
           if (dbParts) {
             parts = dbParts;
             localStorage.setItem(APP_STORAGE.participants, JSON.stringify(parts));
+          }
+          if (dbNums && dbNums.length > 0) {
+            nums = dbNums;
+            localStorage.setItem(APP_STORAGE.numbers, JSON.stringify(nums));
           }
         } catch (e) {}
       }
@@ -884,12 +928,23 @@
 
       // Testar Conexão Supabase
       document.getElementById('btn-test-supabase')?.addEventListener('click', async () => {
-        const url = document.getElementById('cfg-supabase-url').value.trim();
+        const rawUrl = document.getElementById('cfg-supabase-url').value.trim();
+        const url = normalizeSupabaseUrl(rawUrl);
         const key = document.getElementById('cfg-supabase-key').value.trim();
         const fb = document.getElementById('supabase-test-feedback');
 
+        if (url && url !== rawUrl) {
+          document.getElementById('cfg-supabase-url').value = url;
+        }
+
         if (!url || !key) {
-          fb.textContent = '❌ Preencha a URL e a Anon Key antes de testar.';
+          fb.textContent = '❌ Preencha a Project URL e a Anon Key antes de testar.';
+          fb.className = 'text-xs font-bold text-red-600';
+          return;
+        }
+
+        if (!/^https:\/\/[a-zA-Z0-9-]+\.supabase\.co$/i.test(url)) {
+          fb.textContent = `❌ URL inválida (${url}). Use a Project URL de Project Settings > Data API (ex: https://abcdefgh.supabase.co).`;
           fb.className = 'text-xs font-bold text-red-600';
           return;
         }
@@ -899,12 +954,18 @@
 
         try {
           const testClient = window.supabase.createClient(url, key);
-          const { error } = await testClient.from('settings').select('id').limit(1);
+          const checkPromise = testClient.from('settings').select('id').limit(1);
+          const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Tempo limite excedido (5s)')), 5000));
+          const { error } = await Promise.race([checkPromise, timeoutPromise]);
+
           if (!error) {
-            fb.textContent = '✓ Conectado ao Supabase com sucesso!';
+            fb.textContent = '✓ Conectado ao Supabase com sucesso! Clique em "Salvar Alterações" abaixo.';
             fb.className = 'text-xs font-bold text-emerald-600';
+          } else if (error.message && error.message.includes('Invalid path specified')) {
+            fb.textContent = `⚠️ Conectou em ${url}, mas a API do Supabase não encontrou "settings" (${error.message}). Confira se você está no mesmo projeto onde rodou o SQL e execute "NOTIFY pgrst, 'reload schema';" no SQL Editor do Supabase.`;
+            fb.className = 'text-xs font-bold text-amber-600';
           } else {
-            fb.textContent = `Aviso: Conectou, mas tabela 'settings' retornou: ${error.message}`;
+            fb.textContent = `Aviso: Conectou em ${url}, mas tabela 'settings' retornou: ${error.message}`;
             fb.className = 'text-xs font-bold text-amber-600';
           }
         } catch (err) {
@@ -926,7 +987,8 @@
         settings.ticketPrice = parseFloat(document.getElementById('cfg-ticket-price').value) || 5.00;
         settings.reservationTimeoutMinutes = parseInt(document.getElementById('cfg-timeout-mins').value, 10) || 20;
         settings.adminEmail = document.getElementById('cfg-admin-email').value.trim();
-        settings.supabaseUrl = document.getElementById('cfg-supabase-url').value.trim();
+        settings.supabaseUrl = normalizeSupabaseUrl(document.getElementById('cfg-supabase-url').value);
+        document.getElementById('cfg-supabase-url').value = settings.supabaseUrl;
         settings.supabaseAnonKey = document.getElementById('cfg-supabase-key').value.trim();
         
         const newPass = document.getElementById('cfg-admin-pass').value.trim();
@@ -959,10 +1021,16 @@
       });
 
       // Reset
-      document.getElementById('btn-admin-reset-system')?.addEventListener('click', () => {
+      document.getElementById('btn-admin-reset-system')?.addEventListener('click', async () => {
         if (confirm('ATENÇÃO: Deseja apagar todos os participantes e resetar todos os 1000 números da rifa?')) {
           localStorage.removeItem(APP_STORAGE.numbers);
           localStorage.removeItem(APP_STORAGE.participants);
+          if (supabaseClient) {
+            try {
+              await supabaseClient.from('raffle_numbers').update({ status: 'disponivel', participant_id: null, reserved_at: null }).gte('number', 1);
+              await supabaseClient.from('participants').delete().neq('code', '');
+            } catch (e) {}
+          }
           loadDashboard();
           alert('✓ Sistema zerado com sucesso! Grade limpa com 1000 números livres.');
         }

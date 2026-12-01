@@ -723,15 +723,15 @@
     const DEFAULT_CONFIG = {
       ticketPrice: 5.00,
       totalNumbers: 1000,
-      pixKey: '',           // Configurar no Painel Admin → aba "Configurações Pix & Sistema"
-      pixType: 'email',
-      pixName: 'COMISSAO DE FORMATURA 3 ANO',
+      pixKey: '02011847613',
+      pixType: 'cpf',
+      pixName: 'Yago Luiz Nascimento Pereira',
       pixCity: 'BELO HORIZONTE',
       pixInstructions: 'Após enviar o Pix, clique em "Já fiz o pagamento" para registrar.',
       adminEmail: 'terceirao.augustodelima@gmail.com',
       reservationTimeoutMinutes: 20,
-      supabaseUrl: '',
-      supabaseAnonKey: '',
+      supabaseUrl: 'https://hizuwbmnszmzjadwtvpy.supabase.co',
+      supabaseAnonKey: 'sb_publishable_NKISItasY_Bs2UQm38wXxw__eE5CA3O',
       adminPass: 'admin'
     };
 
@@ -769,11 +769,20 @@
       return [];
     }
 
-    // Obter configurações (sempre prioriza o que foi salvo no Painel Admin)
+    // Obter configurações (sempre prioriza o que foi salvo no Painel Admin, sem deixar strings vazias apagarem o padrão)
     function getStoredSettings() {
       try {
         const raw = localStorage.getItem(APP_STORAGE.settings);
-        if (raw) return { ...DEFAULT_CONFIG, ...JSON.parse(raw) };
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const merged = { ...DEFAULT_CONFIG };
+          Object.keys(parsed).forEach(k => {
+            if (parsed[k] !== '' && parsed[k] !== null && parsed[k] !== undefined) {
+              merged[k] = parsed[k];
+            }
+          });
+          return merged;
+        }
       } catch (e) {}
       return { ...DEFAULT_CONFIG };
     }
@@ -797,12 +806,17 @@
     }
 
     function generatePixCopiaCola({ key, name, city, amount, txid }) {
+      let cleanKey = (key || '').trim();
+      // Se parecer CPF formatado (000.000.000-00), remove pontos e hífen para padrão EMV do BC
+      if (/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(cleanKey)) {
+        cleanKey = cleanKey.replace(/\D/g, '');
+      }
       const cleanName = (name || 'RIFA AIR FRYER').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 ]/g, '').slice(0, 25).toUpperCase();
       const cleanCity = (city || 'BELO HORIZONTE').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 ]/g, '').slice(0, 15).toUpperCase();
       const cleanTxid = (txid || '***').replace(/[^a-zA-Z0-9]/g, '').slice(0, 25) || '***';
       
       let p = formatPixField('00', '01');
-      let acc = formatPixField('00', 'br.gov.bcb.pix') + formatPixField('01', key.trim());
+      let acc = formatPixField('00', 'br.gov.bcb.pix') + formatPixField('01', cleanKey);
       p += formatPixField('26', acc);
       p += formatPixField('52', '0000');
       p += formatPixField('53', '986');
@@ -817,14 +831,58 @@
       return p + calculatePixCRC16(p);
     }
 
+    // Gerador de UUID v4 compatível com Supabase (Postgres UUID)
+    function generateUUID() {
+      if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+        return crypto.randomUUID();
+      }
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = (Math.random() * 16) | 0;
+        const v = c === 'x' ? r : (r & 0x3) | 0x8;
+        return v.toString(16);
+      });
+    }
+
+    function normalizeSupabaseUrl(raw) {
+      if (!raw) return '';
+      let url = raw.trim();
+      const dashMatch = url.match(/supabase\.com\/dashboard\/project\/([a-zA-Z0-9_-]+)/);
+      if (dashMatch && dashMatch[1]) {
+        return `https://${dashMatch[1]}.supabase.co`;
+      }
+      try {
+        if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+        const parsed = new URL(url);
+        return `${parsed.protocol}//${parsed.host}`;
+      } catch (e) {
+        return url.replace(/\/+$/, '');
+      }
+    }
+
+    let supabaseClient = null;
+    function getSupabaseClient() {
+      if (supabaseClient) return supabaseClient;
+      const cfg = getStoredSettings();
+      const url = normalizeSupabaseUrl(cfg.supabaseUrl || DEFAULT_CONFIG.supabaseUrl);
+      const key = (cfg.supabaseAnonKey || DEFAULT_CONFIG.supabaseAnonKey || '').trim();
+      if (url && key && window.supabase) {
+        try {
+          supabaseClient = window.supabase.createClient(url, key);
+          return supabaseClient;
+        } catch (e) {}
+      }
+      return null;
+    }
+
     // 3. ESTADO DA PÁGINA
-    const settings = getStoredSettings();
+    let settings = getStoredSettings();
     let allNumbers = getStoredNumbers();
     let selectedNumbers = new Set();
     let currentRange = '001-100';
     let searchQuery = '';
     // Preço dinâmico (vem das configurações do admin)
-    const TICKET_PRICE = Number(settings.ticketPrice) || 5.00;
+    let TICKET_PRICE = Number(settings.ticketPrice) || 5.00;
+    let currentActiveParticipantId = null;
 
     // Renderizar Abas de Faixas (001-100, 101-200...)
     function renderTabs() {
@@ -1028,6 +1086,7 @@
       if (emptyState) emptyState.classList.add('hidden');
       if (activeState) activeState.classList.remove('hidden');
 
+      currentActiveParticipantId = participant.id;
       document.getElementById('active-ticket-code').textContent = participant.code;
       document.getElementById('active-buyer-name').textContent = participant.name;
       document.getElementById('active-buyer-phone').textContent = participant.phone;
@@ -1096,19 +1155,64 @@
       if (sec) sec.scrollIntoView({ behavior: 'smooth' });
     }
 
-    // 4. INICIALIZAÇÃO DE EVENTOS
-    function init() {
-      renderTabs();
-      renderGrid();
-      updateSummary();
-
-      // Aplica preço dinâmico nas telas
+    function applyDynamicPrice() {
       const priceStr = TICKET_PRICE % 1 === 0
         ? `R$ ${TICKET_PRICE.toFixed(0)},00`
         : `R$ ${TICKET_PRICE.toFixed(2).replace('.', ',')}`;
       document.querySelectorAll('.dynamic-ticket-price').forEach(el => {
         el.textContent = priceStr;
       });
+    }
+
+    async function syncFromSupabaseBackground() {
+      const sb = getSupabaseClient();
+      if (!sb) return;
+      try {
+        const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3000));
+        const fetchTask = Promise.all([
+          sb.from('settings').select('*').eq('id', 'general').single(),
+          sb.from('raffle_numbers').select('number, formatted, status, participant_id').order('number', { ascending: true })
+        ]);
+        const [setRes, numRes] = await Promise.race([fetchTask, timeout]);
+
+        if (setRes && !setRes.error && setRes.data) {
+          const d = setRes.data;
+          const merged = {
+            ...getStoredSettings(),
+            pixKey: d.pix_key || '',
+            pixName: d.pix_name || DEFAULT_CONFIG.pixName,
+            pixType: d.pix_type || 'aleatoria',
+            pixInstructions: d.pix_instructions || DEFAULT_CONFIG.pixInstructions,
+            adminEmail: d.admin_email || DEFAULT_CONFIG.adminEmail,
+            reservationTimeoutMinutes: d.reservation_timeout_minutes || 20,
+            ticketPrice: Number(d.ticket_price) || 5.00
+          };
+          localStorage.setItem(APP_STORAGE.settings, JSON.stringify(merged));
+          settings = merged;
+          TICKET_PRICE = Number(merged.ticketPrice) || 5.00;
+          applyDynamicPrice();
+        }
+
+        if (numRes && !numRes.error && Array.isArray(numRes.data) && numRes.data.length > 0) {
+          allNumbers = numRes.data;
+          localStorage.setItem(APP_STORAGE.numbers, JSON.stringify(allNumbers));
+          renderGrid();
+          updateSummary();
+        }
+      } catch (e) {
+        console.warn('Sincronização Supabase ignorada (usando dados locais):', e.message);
+      }
+    }
+
+    // 4. INICIALIZAÇÃO DE EVENTOS
+    function init() {
+      renderTabs();
+      renderGrid();
+      updateSummary();
+      applyDynamicPrice();
+
+      // Sincroniza dados em tempo real com Supabase sem travar a tela
+      syncFromSupabaseBackground();
 
       // Busca na grade
       const searchInput = document.getElementById('grid-search-input');
@@ -1176,9 +1280,10 @@
       // Formulário de Reserva
       const form = document.getElementById('buyer-checkout-form');
       if (form) {
-        form.addEventListener('submit', (e) => {
+        form.addEventListener('submit', async (e) => {
           e.preventDefault();
           const errBox = document.getElementById('form-error-box');
+          const submitBtn = document.getElementById('btn-submit-order');
           if (errBox) errBox.classList.add('hidden');
 
           if (selectedNumbers.size === 0) {
@@ -1202,44 +1307,109 @@
             return;
           }
 
-          // Cria a participação
           const chosen = Array.from(selectedNumbers).sort((a,b) => a - b);
           const code = `AL3-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
           const total = chosen.length * TICKET_PRICE;
 
           const participant = {
-            id: Date.now().toString(),
+            id: generateUUID(),
             code,
             name,
             phone,
             email: email || null,
             numbers: chosen,
+            numbers_count: chosen.length,
             total_amount: total,
             payment_status: 'aguardando',
             created_at: new Date().toISOString()
           };
 
-          // Atualiza números para reservados
-          allNumbers.forEach(item => {
-            if (chosen.includes(item.number)) {
-              item.status = 'reservado';
-              item.participant_id = participant.id;
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-60');
+          }
+
+          try {
+            // Se Supabase estiver conectado, grava na nuvem e valida disponibilidade real
+            const sb = getSupabaseClient();
+            if (sb) {
+              const { data: checkNums, error: checkErr } = await sb
+                .from('raffle_numbers')
+                .select('number, status')
+                .in('number', chosen);
+
+              if (!checkErr && Array.isArray(checkNums) && checkNums.length > 0) {
+                const busy = checkNums.filter(n => n.status !== 'disponivel');
+                if (busy.length > 0) {
+                  const busyStr = busy.map(b => String(b.number).padStart(3, '0')).join(', ');
+                  if (errBox) {
+                    errBox.textContent = `Os números (${busyStr}) acabaram de ser reservados por outra pessoa. Escolha outros números.`;
+                    errBox.classList.remove('hidden');
+                  }
+                  await syncFromSupabaseBackground();
+                  return;
+                }
+
+                const { error: insErr } = await sb.from('participants').insert({
+                  id: participant.id,
+                  code: participant.code,
+                  name: participant.name,
+                  phone: participant.phone,
+                  email: participant.email,
+                  numbers: participant.numbers,
+                  numbers_count: participant.numbers_count,
+                  total_amount: participant.total_amount,
+                  payment_status: 'aguardando'
+                });
+
+                if (!insErr) {
+                  await sb.from('raffle_numbers').update({
+                    status: 'reservado',
+                    participant_id: participant.id,
+                    reserved_at: new Date().toISOString()
+                  }).in('number', chosen);
+                } else {
+                  console.warn('Erro ao gravar participante no Supabase:', insErr.message);
+                }
+              }
             }
-          });
-          localStorage.setItem(APP_STORAGE.numbers, JSON.stringify(allNumbers));
 
-          // Salva participante
-          const parts = getStoredParticipants();
-          parts.unshift(participant);
-          localStorage.setItem(APP_STORAGE.participants, JSON.stringify(parts));
+            // Atualiza números locais
+            allNumbers.forEach(item => {
+              if (chosen.includes(item.number)) {
+                item.status = 'reservado';
+                item.participant_id = participant.id;
+              }
+            });
+            localStorage.setItem(APP_STORAGE.numbers, JSON.stringify(allNumbers));
 
-          // Limpa seleção da tela
-          selectedNumbers.clear();
-          renderGrid();
-          updateSummary();
+            // Salva participante localmente
+            const parts = getStoredParticipants();
+            parts.unshift(participant);
+            localStorage.setItem(APP_STORAGE.participants, JSON.stringify(parts));
 
-          // Exibe o Pix
-          displayActivePayment(participant);
+            // Limpa seleção da tela
+            selectedNumbers.clear();
+            renderGrid();
+            updateSummary();
+
+            // Reseta botão "Já fiz o pagamento" caso houvesse compra anterior
+            const paidBtnEl = document.getElementById('btn-buyer-paid');
+            if (paidBtnEl) {
+              paidBtnEl.disabled = false;
+              paidBtnEl.textContent = '✓ JÁ FIZ O PAGAMENTO VIA PIX';
+              paidBtnEl.classList.remove('bg-zinc-800');
+              paidBtnEl.classList.add('bg-emerald-600');
+            }
+
+            // Exibe o Pix
+            displayActivePayment(participant);
+          } finally {
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.classList.remove('opacity-60');
+            }
+          }
         });
       }
 
@@ -1264,13 +1434,22 @@
       // Botão "Já Fiz o Pagamento"
       const paidBtn = document.getElementById('btn-buyer-paid');
       if (paidBtn) {
-        paidBtn.addEventListener('click', () => {
+        paidBtn.addEventListener('click', async () => {
           if (window.confetti) {
             window.confetti({ particleCount: 80, spread: 60, origin: { y: 0.6 } });
           }
           paidBtn.disabled = true;
           paidBtn.textContent = '✓ Pagamento Registrado! Aguardando conferência.';
           paidBtn.classList.replace('bg-emerald-600', 'bg-zinc-800');
+
+          const sb = getSupabaseClient();
+          if (sb && currentActiveParticipantId) {
+            try {
+              await sb.from('participants')
+                .update({ pix_informed_at: new Date().toISOString() })
+                .eq('id', currentActiveParticipantId);
+            } catch (e) {}
+          }
         });
       }
 
@@ -1318,17 +1497,28 @@
       // Consulta de Bilhete
       const searchForm = document.getElementById('search-ticket-form');
       if (searchForm) {
-        searchForm.addEventListener('submit', (e) => {
+        searchForm.addEventListener('submit', async (e) => {
           e.preventDefault();
           const query = document.getElementById('search-ticket-input').value.trim().toLowerCase();
           const resultsEl = document.getElementById('search-ticket-results');
-          if (!resultsEl) return;
+          if (!resultsEl || !query) return;
 
-          const parts = getStoredParticipants();
+          let parts = getStoredParticipants();
+          const sb = getSupabaseClient();
+          if (sb) {
+            try {
+              const { data } = await sb.from('participants').select('*').order('created_at', { ascending: false });
+              if (Array.isArray(data)) {
+                parts = data;
+              }
+            } catch (err) {}
+          }
+
+          const qDigits = query.replace(/\D/g, '');
           const matched = parts.filter(p => 
-            p.code.toLowerCase().includes(query) || 
-            p.phone.replace(/\D/g, '').includes(query.replace(/\D/g, '')) ||
-            p.name.toLowerCase().includes(query)
+            (p.code && p.code.toLowerCase().includes(query)) || 
+            (qDigits && p.phone && p.phone.replace(/\D/g, '').includes(qDigits)) ||
+            (p.name && p.name.toLowerCase().includes(query))
           );
 
           if (matched.length === 0) {
@@ -1395,7 +1585,7 @@
           c2.status = c1.status;
 
           parts.unshift({
-            id: (Date.now() + i).toString(),
+            id: generateUUID(),
             code: `AL3-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
             name: nomes[i],
             phone: `(31) 99${i}11-2233`,
