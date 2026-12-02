@@ -63,7 +63,6 @@
               Ver
             </button>
           </div>
-          <p class="text-[11px] text-zinc-400 mt-1.5">Dica: A senha padrão inicial é <strong class="text-zinc-700">admin</strong></p>
         </div>
 
         <button 
@@ -142,8 +141,8 @@
 
         <div class="p-5 sm:p-6 rounded-3xl bg-white border border-zinc-200/90 shadow-sm space-y-2">
           <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Cotas Disponíveis</span>
-          <div class="text-2xl sm:text-3xl font-black text-zinc-900 font-mono tracking-tight" id="stat-free-count">1000</div>
-          <span class="block text-[11px] text-zinc-500">De 1000 números totais</span>
+          <div class="text-2xl sm:text-3xl font-black text-zinc-900 font-mono tracking-tight" id="stat-free-count">1200</div>
+          <span class="block text-[11px] text-zinc-500">De 1200 números totais</span>
         </div>
 
         <div class="p-5 sm:p-6 rounded-3xl bg-white border border-zinc-200/90 shadow-sm space-y-3">
@@ -154,7 +153,7 @@
           <div class="w-full bg-zinc-100 rounded-full h-2.5 overflow-hidden">
             <div id="stat-progress-bar" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
           </div>
-          <span class="block text-[11px] text-zinc-500" id="stat-target-desc">Meta: R$ 5.000,00 (1000 cotas)</span>
+          <span class="block text-[11px] text-zinc-500" id="stat-target-desc">Meta: R$ 6.000,00 (1200 cotas)</span>
         </div>
 
       </div>
@@ -392,7 +391,7 @@
               <h3 class="text-base font-black uppercase text-zinc-900 flex items-center gap-2">
                 <span>🔐</span> Segurança do Painel Admin
               </h3>
-              <p class="text-xs text-zinc-500">Troque a senha padrão inicial (admin) por uma senha segura da comissão.</p>
+              <p class="text-xs text-zinc-500">Altere a senha de acesso ao painel da comissão quando desejar.</p>
             </div>
 
             <div>
@@ -424,7 +423,7 @@
           <div>
             <strong class="block text-sm font-bold text-red-950">⚠️ Área de Manutenção: Zerar Sistema</strong>
             <p class="text-xs text-red-700 mt-1">
-              Apaga todos os compradores de teste e restaura todos os 1.000 números para disponíveis. Utilize esta ação antes do lançamento oficial.
+              Apaga todos os compradores de teste e restaura todos os 1.200 números para disponíveis. Utilize esta ação antes do lançamento oficial.
             </p>
           </div>
           <button type="button" id="btn-admin-reset-system" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold uppercase tracking-wider transition-colors shadow-sm">
@@ -451,7 +450,7 @@
 
     const DEFAULT_CONFIG = {
       ticketPrice: 5.00,
-      totalNumbers: 1000,
+      totalNumbers: 1200,
       pixKey: '02011847613',
       pixType: 'cpf',
       pixName: 'Yago Luiz Nascimento Pereira',
@@ -461,7 +460,7 @@
       reservationTimeoutMinutes: 20,
       supabaseUrl: 'https://hizuwbmnszmzjadwtvpy.supabase.co',
       supabaseAnonKey: 'sb_publishable_NKISItasY_Bs2UQm38wXxw__eE5CA3O',
-      adminPass: 'admin'
+      adminPass: 'rifa-afr26'
     };
 
     let supabaseClient = null;
@@ -493,6 +492,11 @@
               merged[k] = parsed[k];
             }
           });
+          // Atualiza senha antiga 'admin' automaticamente para a senha oficial definida
+          if (merged.adminPass === 'admin') {
+            merged.adminPass = DEFAULT_CONFIG.adminPass;
+          }
+          merged.totalNumbers = DEFAULT_CONFIG.totalNumbers;
           if (merged.supabaseUrl) {
             merged.supabaseUrl = normalizeSupabaseUrl(merged.supabaseUrl);
           }
@@ -566,18 +570,20 @@
       let nums = getStoredNumbers();
       const settings = getStoredSettings();
 
-      // Se Supabase estiver conectado, sincroniza em background
+      // Se Supabase estiver conectado, sincroniza em background (paginado para suportar 1200+ números)
       if (supabaseClient) {
         try {
-          const [{ data: dbParts }, { data: dbNums }] = await Promise.all([
+          const [{ data: dbParts }, { data: page1 }, { data: page2 }] = await Promise.all([
             supabaseClient.from('participants').select('*').order('created_at', { ascending: false }),
-            supabaseClient.from('raffle_numbers').select('*').order('number', { ascending: true })
+            supabaseClient.from('raffle_numbers').select('*').order('number', { ascending: true }).range(0, 999),
+            supabaseClient.from('raffle_numbers').select('*').order('number', { ascending: true }).range(1000, 1999)
           ]);
           if (dbParts) {
             parts = dbParts;
             localStorage.setItem(APP_STORAGE.participants, JSON.stringify(parts));
           }
-          if (dbNums && dbNums.length > 0) {
+          const dbNums = [...(page1 || []), ...(page2 || [])];
+          if (dbNums.length > 0) {
             nums = dbNums;
             localStorage.setItem(APP_STORAGE.numbers, JSON.stringify(nums));
           }
@@ -600,9 +606,10 @@
         }
       });
 
-      const freeCount = Math.max(0, 1000 - paidCotas - pendingCotas);
+      const totalNumbersCount = DEFAULT_CONFIG.totalNumbers;
+      const freeCount = Math.max(0, totalNumbersCount - paidCotas - pendingCotas);
       const ticketPrice = Number(settings.ticketPrice) || 5.00;
-      const targetMoney = 1000 * ticketPrice;
+      const targetMoney = totalNumbersCount * ticketPrice;
       const pct = Math.min(100, Math.round((paidTotal / targetMoney) * 100));
 
       document.getElementById('stat-total-money').textContent = paidTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -614,7 +621,7 @@
       document.getElementById('stat-free-count').textContent = freeCount;
       document.getElementById('stat-progress-text').textContent = `${pct}%`;
       document.getElementById('stat-progress-bar').style.width = `${pct}%`;
-      document.getElementById('stat-target-desc').textContent = `Meta: ${targetMoney.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} (1000 cotas)`;
+      document.getElementById('stat-target-desc').textContent = `Meta: ${targetMoney.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} (${totalNumbersCount} cotas)`;
 
       document.getElementById('draw-eligible-count').textContent = `${paidCotas} cotas confirmadas aptas para concorrer.`;
 
@@ -832,7 +839,7 @@
 
       let counter = 0;
       const interval = setInterval(() => {
-        const rand = Math.floor(Math.random() * 1000) + 1;
+        const rand = Math.floor(Math.random() * DEFAULT_CONFIG.totalNumbers) + 1;
         displayEl.textContent = String(rand).padStart(3, '0');
         counter++;
 
@@ -1022,7 +1029,7 @@
 
       // Reset
       document.getElementById('btn-admin-reset-system')?.addEventListener('click', async () => {
-        if (confirm('ATENÇÃO: Deseja apagar todos os participantes e resetar todos os 1000 números da rifa?')) {
+        if (confirm(`ATENÇÃO: Deseja apagar todos os participantes e resetar todos os ${DEFAULT_CONFIG.totalNumbers} números da rifa?`)) {
           localStorage.removeItem(APP_STORAGE.numbers);
           localStorage.removeItem(APP_STORAGE.participants);
           if (supabaseClient) {
@@ -1032,7 +1039,7 @@
             } catch (e) {}
           }
           loadDashboard();
-          alert('✓ Sistema zerado com sucesso! Grade limpa com 1000 números livres.');
+          alert(`✓ Sistema zerado com sucesso! Grade limpa com ${DEFAULT_CONFIG.totalNumbers} números livres.`);
         }
       });
     }

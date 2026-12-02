@@ -170,7 +170,7 @@
               </div>
               <div class="p-3 rounded-2xl bg-white border border-zinc-200/90 shadow-sm text-center">
                 <span class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Total</span>
-                <span class="block text-lg sm:text-xl font-black text-zinc-900 font-mono">1.000</span>
+                <span class="block text-lg sm:text-xl font-black text-zinc-900 font-mono">1.200</span>
               </div>
               <div class="p-3 rounded-2xl bg-white border border-zinc-200/90 shadow-sm text-center">
                 <span class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">Pagamento</span>
@@ -271,7 +271,7 @@
             <div class="w-10 h-10 rounded-2xl bg-zinc-900 text-white font-mono font-black text-sm flex items-center justify-center">1</div>
             <h3 class="text-base font-extrabold text-zinc-900">Escolha seus Números</h3>
             <p class="text-xs sm:text-sm text-zinc-600 leading-relaxed">
-              Navegue pela grade de 001 a 1000 e selecione uma ou mais cotas livres da sua preferência.
+              Navegue pela grade de 001 a 1200 e selecione uma ou mais cotas livres da sua preferência.
             </p>
           </div>
 
@@ -297,7 +297,7 @@
     </section>
 
     <!-- ==========================================
-         4. GRADE INTERATIVA DE NÚMEROS (001 a 1000)
+         4. GRADE INTERATIVA DE NÚMEROS (001 a 1200)
          ========================================== -->
     <section id="section-grade" class="py-14 sm:py-20">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
@@ -666,7 +666,7 @@
         <button type="button" id="btn-test-reset" class="w-full p-4 rounded-2xl bg-red-50 hover:bg-red-100 border border-red-200 text-left transition-all flex items-center justify-between">
           <div>
             <strong class="block text-xs font-bold text-red-900">3. Resetar e Limpar Grade</strong>
-            <span class="block text-[11px] text-red-600">Apaga todos os testes e restaura todos os 1000 números para disponíveis.</span>
+            <span class="block text-[11px] text-red-600">Apaga todos os testes e restaura todos os 1200 números para disponíveis.</span>
           </div>
           <span class="text-sm font-black text-red-600">🔄 Resetar</span>
         </button>
@@ -722,7 +722,7 @@
 
     const DEFAULT_CONFIG = {
       ticketPrice: 5.00,
-      totalNumbers: 1000,
+      totalNumbers: 1200,
       pixKey: '02011847613',
       pixType: 'cpf',
       pixName: 'Yago Luiz Nascimento Pereira',
@@ -732,22 +732,36 @@
       reservationTimeoutMinutes: 20,
       supabaseUrl: 'https://hizuwbmnszmzjadwtvpy.supabase.co',
       supabaseAnonKey: 'sb_publishable_NKISItasY_Bs2UQm38wXxw__eE5CA3O',
-      adminPass: 'admin'
+      adminPass: 'rifa-afr26'
     };
 
-    // Obter ou inicializar números
+    // Obter ou inicializar números (expande automaticamente caso haja menos de 1200 salvos localmente)
     function getStoredNumbers() {
       try {
         const raw = localStorage.getItem(APP_STORAGE.numbers);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length === DEFAULT_CONFIG.totalNumbers) {
-            return parsed;
+          if (Array.isArray(parsed)) {
+            if (parsed.length === DEFAULT_CONFIG.totalNumbers) {
+              return parsed;
+            }
+            if (parsed.length > 0 && parsed.length < DEFAULT_CONFIG.totalNumbers) {
+              for (let i = parsed.length + 1; i <= DEFAULT_CONFIG.totalNumbers; i++) {
+                parsed.push({
+                  number: i,
+                  formatted: String(i).padStart(3, '0'),
+                  status: 'disponivel',
+                  participant_id: null
+                });
+              }
+              localStorage.setItem(APP_STORAGE.numbers, JSON.stringify(parsed));
+              return parsed;
+            }
           }
         }
       } catch (e) {}
 
-      // Gera os 1000 números limpos
+      // Gera os 1200 números limpos
       const list = [];
       for (let i = 1; i <= DEFAULT_CONFIG.totalNumbers; i++) {
         list.push({
@@ -900,6 +914,8 @@
         { id: '701-800', label: '701 - 800' },
         { id: '801-900', label: '801 - 900' },
         { id: '901-1000', label: '901 - 1000' },
+        { id: '1001-1100', label: '1001 - 1100' },
+        { id: '1101-1200', label: '1101 - 1200' },
         { id: 'all', label: 'Ver Todos' }
       ];
 
@@ -1168,12 +1184,13 @@
       const sb = getSupabaseClient();
       if (!sb) return;
       try {
-        const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3000));
+        const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500));
         const fetchTask = Promise.all([
           sb.from('settings').select('*').eq('id', 'general').single(),
-          sb.from('raffle_numbers').select('number, formatted, status, participant_id').order('number', { ascending: true })
+          sb.from('raffle_numbers').select('number, formatted, status, participant_id').order('number', { ascending: true }).range(0, 999),
+          sb.from('raffle_numbers').select('number, formatted, status, participant_id').order('number', { ascending: true }).range(1000, 1999)
         ]);
-        const [setRes, numRes] = await Promise.race([fetchTask, timeout]);
+        const [setRes, page1Res, page2Res] = await Promise.race([fetchTask, timeout]);
 
         if (setRes && !setRes.error && setRes.data) {
           const d = setRes.data;
@@ -1193,8 +1210,12 @@
           applyDynamicPrice();
         }
 
-        if (numRes && !numRes.error && Array.isArray(numRes.data) && numRes.data.length > 0) {
-          allNumbers = numRes.data;
+        const combinedNumbers = [
+          ...(page1Res && !page1Res.error && Array.isArray(page1Res.data) ? page1Res.data : []),
+          ...(page2Res && !page2Res.error && Array.isArray(page2Res.data) ? page2Res.data : [])
+        ];
+        if (combinedNumbers.length > 0) {
+          allNumbers = combinedNumbers;
           localStorage.setItem(APP_STORAGE.numbers, JSON.stringify(allNumbers));
           renderGrid();
           updateSummary();
@@ -1604,7 +1625,7 @@
       });
 
       document.getElementById('btn-test-reset')?.addEventListener('click', () => {
-        if (confirm('Tem certeza que deseja resetar e liberar todos os 1000 números da rifa?')) {
+        if (confirm(`Tem certeza que deseja resetar e liberar todos os ${DEFAULT_CONFIG.totalNumbers} números da rifa?`)) {
           localStorage.removeItem(APP_STORAGE.numbers);
           localStorage.removeItem(APP_STORAGE.participants);
           allNumbers = getStoredNumbers();
@@ -1613,7 +1634,7 @@
           updateSummary();
           document.getElementById('payment-active-state')?.classList.add('hidden');
           document.getElementById('payment-empty-state')?.classList.remove('hidden');
-          alert('✓ Sistema limpo e resetado com sucesso! 1000 números disponíveis.');
+          alert(`✓ Sistema limpo e resetado com sucesso! ${DEFAULT_CONFIG.totalNumbers} números disponíveis.`);
           testModal?.classList.add('hidden');
         }
       });
