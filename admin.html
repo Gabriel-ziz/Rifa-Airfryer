@@ -870,16 +870,14 @@
     function init() {
       checkAuth();
 
-      // Login
+      // Login (validado diretamente contra a senha fixa no código para nunca falhar por cache)
       const loginForm = document.getElementById('admin-login-form');
       if (loginForm) {
         loginForm.addEventListener('submit', (e) => {
           e.preventDefault();
           const pass = document.getElementById('admin-password-input').value.trim();
-          const settings = getStoredSettings();
-          const validPass = settings.adminPass || DEFAULT_CONFIG.adminPass;
 
-          if (pass === validPass) {
+          if (pass === DEFAULT_CONFIG.adminPass) {
             sessionStorage.setItem(APP_STORAGE.auth, 'true');
             document.getElementById('login-error-msg')?.classList.add('hidden');
             checkAuth();
