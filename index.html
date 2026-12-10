@@ -330,6 +330,19 @@
           </div>
         </div>
 
+        <!-- Aviso de Vendas Pausadas / Encerradas para Sorteio -->
+        <div id="sales-paused-banner" class="hidden p-5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-950 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
+          <div class="space-y-1">
+            <div class="text-sm font-black uppercase tracking-wider text-amber-800">⏸️ Vendas Pausadas para o Sorteio</div>
+            <p class="text-xs font-medium text-amber-900">
+              As vendas de novos números foram temporariamente encerradas para a realização do sorteio oficial. Você ainda pode consultar seus bilhetes na seção abaixo.
+            </p>
+          </div>
+          <a href="#section-meus-bilhetes" class="px-4 py-2 rounded-xl bg-amber-900 hover:bg-amber-800 text-white text-xs font-extrabold uppercase tracking-wider shrink-0 transition-colors">
+            Consultar Meus Números
+          </a>
+        </div>
+
         <!-- Barra de Ferramentas: Busca + Seleção Rápida -->
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-4 rounded-2xl bg-white border border-zinc-200 shadow-sm">
           
@@ -393,6 +406,11 @@
           <div id="selected-chips-list" class="flex flex-wrap gap-1.5 min-h-[32px] items-center">
             <span class="text-xs text-zinc-400 italic">Nenhum número selecionado ainda. Escolha na grade acima!</span>
           </div>
+        </div>
+
+        <!-- Aviso de Vendas Pausadas no Formulário -->
+        <div id="form-sales-paused-box" class="hidden mb-6 p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">
+          ⏸️ As vendas estão pausadas no momento para a realização do sorteio oficial. Novas reservas estão bloqueadas.
         </div>
 
         <!-- Mensagem de Erro -->
@@ -730,6 +748,7 @@
       pixInstructions: 'Após enviar o Pix, clique em "Já fiz o pagamento" para registrar.',
       adminEmail: 'terceirao.augustodelima@gmail.com',
       reservationTimeoutMinutes: 20,
+      salesPaused: false,
       supabaseUrl: 'https://hizuwbmnszmzjadwtvpy.supabase.co',
       supabaseAnonKey: 'sb_publishable_NKISItasY_Bs2UQm38wXxw__eE5CA3O',
       adminPass: 'rifa-afr26'
@@ -976,7 +995,8 @@
       }
 
       container.innerHTML = filtered.map(item => {
-        const isSelected = selectedNumbers.has(item.number);
+        const isPaused = Boolean(settings.salesPaused);
+        const isSelected = !isPaused && selectedNumbers.has(item.number);
         const isAvailable = item.status === 'disponivel';
         
         let stateClass = '';
@@ -988,6 +1008,9 @@
         } else if (!isAvailable) {
           stateClass = 'bg-zinc-100 text-zinc-400 border-zinc-200 cursor-not-allowed opacity-60';
           label = item.status === 'pago' ? 'Vendido' : 'Reservado';
+        } else if (isPaused) {
+          stateClass = 'bg-zinc-100 text-zinc-400 border-zinc-200 cursor-not-allowed opacity-70';
+          label = 'Pausado';
         } else {
           stateClass = 'bg-emerald-50 text-emerald-950 border-emerald-200 hover:bg-emerald-100 hover:scale-105 cursor-pointer';
         }
@@ -996,7 +1019,7 @@
           <button 
             type="button" 
             data-num="${item.number}" 
-            ${!isAvailable && !isSelected ? 'disabled' : ''} 
+            ${isPaused || (!isAvailable && !isSelected) ? 'disabled' : ''} 
             class="grid-number-btn p-2 rounded-xl border flex flex-col items-center justify-center transition-all select-none ${stateClass}">
             <span class="text-xs font-black font-mono">${item.formatted}</span>
             <span class="text-[9px] font-bold ${isSelected ? 'text-emerald-400' : isAvailable ? 'text-emerald-700' : 'text-zinc-400'}">${label}</span>
@@ -1202,12 +1225,15 @@
             pixInstructions: d.pix_instructions || DEFAULT_CONFIG.pixInstructions,
             adminEmail: d.admin_email || DEFAULT_CONFIG.adminEmail,
             reservationTimeoutMinutes: d.reservation_timeout_minutes || 20,
-            ticketPrice: Number(d.ticket_price) || 5.00
+            ticketPrice: Number(d.ticket_price) || 5.00,
+            salesPaused: Boolean(d.sales_paused)
           };
           localStorage.setItem(APP_STORAGE.settings, JSON.stringify(merged));
           settings = merged;
           TICKET_PRICE = Number(merged.ticketPrice) || 5.00;
           applyDynamicPrice();
+          applySalesPausedState();
+          renderGrid();
         }
 
         const combinedNumbers = [
@@ -1225,12 +1251,48 @@
       }
     }
 
+    function applySalesPausedState() {
+      const isPaused = Boolean(settings.salesPaused);
+      const banner = document.getElementById('sales-paused-banner');
+      const formBox = document.getElementById('form-sales-paused-box');
+      const submitBtn = document.getElementById('btn-submit-order');
+
+      if (isPaused) {
+        if (selectedNumbers.size > 0) {
+          selectedNumbers.clear();
+          updateSummary();
+        }
+        banner?.classList.remove('hidden');
+        formBox?.classList.remove('hidden');
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        }
+        document.querySelectorAll('.btn-quick-pick').forEach(b => {
+          b.disabled = true;
+          b.classList.add('opacity-50', 'cursor-not-allowed');
+        });
+      } else {
+        banner?.classList.add('hidden');
+        formBox?.classList.add('hidden');
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+        document.querySelectorAll('.btn-quick-pick').forEach(b => {
+          b.disabled = false;
+          b.classList.remove('opacity-50', 'cursor-not-allowed');
+        });
+      }
+    }
+
     // 4. INICIALIZAÇÃO DE EVENTOS
     function init() {
       renderTabs();
       renderGrid();
       updateSummary();
       applyDynamicPrice();
+      applySalesPausedState();
 
       // Sincroniza dados em tempo real com Supabase sem travar a tela
       syncFromSupabaseBackground();
@@ -1307,6 +1369,14 @@
           const submitBtn = document.getElementById('btn-submit-order');
           if (errBox) errBox.classList.add('hidden');
 
+          if (settings.salesPaused) {
+            if (errBox) {
+              errBox.textContent = 'As vendas estão pausadas no momento para a realização do sorteio.';
+              errBox.classList.remove('hidden');
+            }
+            return;
+          }
+
           if (selectedNumbers.size === 0) {
             if (errBox) {
               errBox.textContent = 'Por favor, selecione pelo menos 1 número disponível na grade acima.';
@@ -1354,6 +1424,20 @@
             // Se Supabase estiver conectado, grava na nuvem e valida disponibilidade real
             const sb = getSupabaseClient();
             if (sb) {
+              // Verifica em tempo real se o admin pausou as vendas enquanto a página estava aberta
+              const { data: liveSettings } = await sb.from('settings').select('sales_paused').eq('id', 'general').single();
+              if (liveSettings && liveSettings.sales_paused) {
+                settings.salesPaused = true;
+                localStorage.setItem(APP_STORAGE.settings, JSON.stringify(settings));
+                applySalesPausedState();
+                renderGrid();
+                if (errBox) {
+                  errBox.textContent = 'As vendas acabaram de ser pausadas pelo administrador para a realização do sorteio.';
+                  errBox.classList.remove('hidden');
+                }
+                return;
+              }
+
               const { data: checkNums, error: checkErr } = await sb
                 .from('raffle_numbers')
                 .select('number, status')

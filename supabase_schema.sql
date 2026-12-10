@@ -16,8 +16,12 @@ CREATE TABLE IF NOT EXISTS public.settings (
     admin_email TEXT NOT NULL DEFAULT 'terceirao.augustodelima@gmail.com',
     reservation_timeout_minutes INTEGER NOT NULL DEFAULT 20,
     ticket_price NUMERIC(10, 2) NOT NULL DEFAULT 5.00,
+    sales_paused BOOLEAN NOT NULL DEFAULT FALSE,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+-- Garantir coluna sales_paused caso a tabela já exista
+ALTER TABLE public.settings ADD COLUMN IF NOT EXISTS sales_paused BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- Inserir configuração padrão caso não exista
 INSERT INTO public.settings (id, pix_key, pix_name, pix_type, pix_instructions, admin_email, reservation_timeout_minutes, ticket_price)
@@ -53,10 +57,10 @@ CREATE INDEX IF NOT EXISTS idx_participants_phone ON public.participants(phone);
 CREATE INDEX IF NOT EXISTS idx_participants_code ON public.participants(code);
 CREATE INDEX IF NOT EXISTS idx_participants_status ON public.participants(payment_status);
 
--- 3. TABELA DOS NÚMEROS DA RIFA (001 a 1000)
+-- 3. TABELA DOS NÚMEROS DA RIFA (001 a 1200)
 CREATE TABLE IF NOT EXISTS public.raffle_numbers (
-    number INTEGER PRIMARY KEY, -- 1 a 1000
-    formatted TEXT NOT NULL,    -- '001', '042', '1000'
+    number INTEGER PRIMARY KEY, -- 1 a 1200
+    formatted TEXT NOT NULL,    -- '001', '042', '1200'
     status TEXT NOT NULL DEFAULT 'disponivel', -- 'disponivel', 'reservado', 'pago'
     participant_id UUID REFERENCES public.participants(id) ON DELETE SET NULL,
     reserved_at TIMESTAMP WITH TIME ZONE
@@ -65,18 +69,14 @@ CREATE TABLE IF NOT EXISTS public.raffle_numbers (
 CREATE INDEX IF NOT EXISTS idx_raffle_numbers_status ON public.raffle_numbers(status);
 CREATE INDEX IF NOT EXISTS idx_raffle_numbers_participant ON public.raffle_numbers(participant_id);
 
--- Povoar automaticamente a tabela com os números de 1 até 1000 caso vazia
-DO $$
-BEGIN
-    IF NOT EXISTS (SELECT 1 FROM public.raffle_numbers LIMIT 1) THEN
-        INSERT INTO public.raffle_numbers (number, formatted, status)
-        SELECT 
-            i AS number,
-            LPAD(i::TEXT, 3, '0') AS formatted,
-            'disponivel' AS status
-        FROM generate_series(1, 1000) AS i;
-    END IF;
-END $$;
+-- Povoar automaticamente a tabela com os números de 1 até 1200
+INSERT INTO public.raffle_numbers (number, formatted, status)
+SELECT 
+    i AS number,
+    LPAD(i::TEXT, 3, '0') AS formatted,
+    'disponivel' AS status
+FROM generate_series(1, 1200) AS i
+ON CONFLICT (number) DO NOTHING;
 
 -- 4. TABELA DE HISTÓRICO DE SORTEIOS
 CREATE TABLE IF NOT EXISTS public.draws (
@@ -97,39 +97,34 @@ ALTER TABLE public.participants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.raffle_numbers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.draws ENABLE ROW LEVEL SECURITY;
 
--- Políticas de leitura pública
-CREATE POLICY "Leitura pública de configurações" ON public.settings
-    FOR SELECT USING (true);
+-- Remover políticas antigas caso o script seja reexecutado
+DROP POLICY IF EXISTS "Leitura pública de configurações" ON public.settings;
+DROP POLICY IF EXISTS "Leitura pública da grade de números" ON public.raffle_numbers;
+DROP POLICY IF EXISTS "Leitura pública dos sorteios" ON public.draws;
+DROP POLICY IF EXISTS "Criação pública de participante" ON public.participants;
+DROP POLICY IF EXISTS "Consulta de bilhete por código ou telefone" ON public.participants;
+DROP POLICY IF EXISTS "Atualização pública de números para reserva" ON public.raffle_numbers;
+DROP POLICY IF EXISTS "Admin controle total settings" ON public.settings;
+DROP POLICY IF EXISTS "Admin controle total participants" ON public.participants;
+DROP POLICY IF EXISTS "Admin controle total raffle_numbers" ON public.raffle_numbers;
+DROP POLICY IF EXISTS "Admin controle total draws" ON public.draws;
+DROP POLICY IF EXISTS "Acesso completo settings" ON public.settings;
+DROP POLICY IF EXISTS "Acesso completo participants" ON public.participants;
+DROP POLICY IF EXISTS "Acesso completo raffle_numbers" ON public.raffle_numbers;
+DROP POLICY IF EXISTS "Acesso completo draws" ON public.draws;
 
-CREATE POLICY "Leitura pública da grade de números" ON public.raffle_numbers
-    FOR SELECT USING (true);
+-- Políticas compatíveis com o site estático (landing page + painel admin)
+CREATE POLICY "Acesso completo settings" ON public.settings
+    FOR ALL USING (true) WITH CHECK (true);
 
-CREATE POLICY "Leitura pública dos sorteios" ON public.draws
-    FOR SELECT USING (true);
+CREATE POLICY "Acesso completo participants" ON public.participants
+    FOR ALL USING (true) WITH CHECK (true);
 
--- Política para criação pública de participante
-CREATE POLICY "Criação pública de participante" ON public.participants
-    FOR INSERT WITH CHECK (true);
+CREATE POLICY "Acesso completo raffle_numbers" ON public.raffle_numbers
+    FOR ALL USING (true) WITH CHECK (true);
 
-CREATE POLICY "Consulta de bilhete por código ou telefone" ON public.participants
-    FOR SELECT USING (true);
-
--- Política para atualizar números no momento da reserva (via API)
-CREATE POLICY "Atualização pública de números para reserva" ON public.raffle_numbers
-    FOR UPDATE USING (true);
-
--- Políticas para usuários autenticados (Admin)
-CREATE POLICY "Admin controle total settings" ON public.settings
-    FOR ALL USING (auth.role() = 'authenticated');
-
-CREATE POLICY "Admin controle total participants" ON public.participants
-    FOR ALL USING (auth.role() = 'authenticated');
-
-CREATE POLICY "Admin controle total raffle_numbers" ON public.raffle_numbers
-    FOR ALL USING (auth.role() = 'authenticated');
-
-CREATE POLICY "Admin controle total draws" ON public.draws
-    FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "Acesso completo draws" ON public.draws
+    FOR ALL USING (true) WITH CHECK (true);
 
 -- 6. FUNÇÃO RPC PARA EXPIRAR RESERVAS AUTOMATICAMENTE
 CREATE OR REPLACE FUNCTION public.clean_expired_reservations()
@@ -166,3 +161,13 @@ BEGIN
     RETURN expired_count;
 END;
 $$;
+
+-- 7. GARANTIR PERMISSÕES DE API E RECARREGAR CACHE DO POSTGREST
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT ALL ON TABLE public.settings TO anon, authenticated;
+GRANT ALL ON TABLE public.participants TO anon, authenticated;
+GRANT ALL ON TABLE public.raffle_numbers TO anon, authenticated;
+GRANT ALL ON TABLE public.draws TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.clean_expired_reservations() TO anon, authenticated;
+
+NOTIFY pgrst, 'reload schema';

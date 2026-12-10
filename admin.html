@@ -158,6 +158,21 @@
 
       </div>
 
+      <!-- Barra de Controle de Vendas (Pausar / Reabrir para Sorteio) -->
+      <div id="sales-control-bar" class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-3xl bg-white border border-zinc-200 shadow-sm">
+        <div class="flex items-center gap-3">
+          <span id="sales-status-badge" class="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-200">
+            🟢 Vendas Abertas
+          </span>
+          <span id="sales-status-desc" class="text-xs text-zinc-500 font-medium">
+            O site está aceitando novas reservas normalmente.
+          </span>
+        </div>
+        <button type="button" id="btn-toggle-sales" class="px-5 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black uppercase tracking-wider shadow-sm transition-all flex items-center justify-center gap-2 shrink-0">
+          <span>⏸️ Pausar Vendas para Sorteio</span>
+        </button>
+      </div>
+
       <!-- Abas de Navegação do Painel -->
       <div class="flex items-center gap-2 border-b border-zinc-200 pb-3 overflow-x-auto">
         <button type="button" class="tab-btn px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all bg-zinc-900 text-white shadow-sm" data-tab="tab-participantes">
@@ -257,6 +272,7 @@
               <div class="text-base font-extrabold text-white" id="winner-name">-</div>
               <div class="text-xs text-zinc-300 font-mono" id="winner-phone">-</div>
               <div class="text-[11px] text-zinc-400 font-mono" id="winner-code">-</div>
+              <div class="text-[11px] text-emerald-400 font-bold pt-1 hidden" id="winner-saved-badge">✓ Resultado salvo automaticamente no histórico!</div>
             </div>
           </div>
 
@@ -270,6 +286,17 @@
             <p class="text-[11px] text-zinc-400" id="draw-eligible-count">0 números aptos para o sorteio.</p>
           </div>
 
+        </div>
+
+        <!-- Histórico de Sorteios Salvos -->
+        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-zinc-200 shadow-sm space-y-4 max-w-2xl mx-auto">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-black uppercase tracking-wider text-zinc-900">📜 Histórico de Sorteios Realizados</h3>
+            <span class="text-[11px] text-zinc-400 font-semibold">Salvo automaticamente</span>
+          </div>
+          <div id="draw-history-list" class="space-y-3">
+            <p class="text-xs text-zinc-400 text-center py-4">Nenhum sorteio realizado ainda.</p>
+          </div>
         </div>
 
       </div>
@@ -445,6 +472,7 @@
       numbers: 'rifa_airfryer_numbers_v2',
       participants: 'rifa_airfryer_participants_v2',
       settings: 'rifa_airfryer_settings_v2',
+      draws: 'rifa_airfryer_draws_v2',
       auth: 'rifa_airfryer_admin_auth_v2'
     };
 
@@ -458,6 +486,7 @@
       pixInstructions: 'Após enviar o Pix, clique em "Já fiz o pagamento" para registrar.',
       adminEmail: 'terceirao.augustodelima@gmail.com',
       reservationTimeoutMinutes: 20,
+      salesPaused: false,
       supabaseUrl: 'https://hizuwbmnszmzjadwtvpy.supabase.co',
       supabaseAnonKey: 'sb_publishable_NKISItasY_Bs2UQm38wXxw__eE5CA3O',
       adminPass: 'rifa-afr26'
@@ -476,6 +505,14 @@
     function getStoredParticipants() {
       try {
         const raw = localStorage.getItem(APP_STORAGE.participants);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return [];
+    }
+
+    function getStoredDraws() {
+      try {
+        const raw = localStorage.getItem(APP_STORAGE.draws);
         if (raw) return JSON.parse(raw);
       } catch (e) {}
       return [];
@@ -568,15 +605,17 @@
     async function loadDashboard() {
       let parts = getStoredParticipants();
       let nums = getStoredNumbers();
-      const settings = getStoredSettings();
+      let settings = getStoredSettings();
 
       // Se Supabase estiver conectado, sincroniza em background (paginado para suportar 1200+ números)
       if (supabaseClient) {
         try {
-          const [{ data: dbParts }, { data: page1 }, { data: page2 }] = await Promise.all([
+          const [{ data: dbParts }, { data: page1 }, { data: page2 }, { data: dbSettings }, { data: dbDraws }] = await Promise.all([
             supabaseClient.from('participants').select('*').order('created_at', { ascending: false }),
             supabaseClient.from('raffle_numbers').select('*').order('number', { ascending: true }).range(0, 999),
-            supabaseClient.from('raffle_numbers').select('*').order('number', { ascending: true }).range(1000, 1999)
+            supabaseClient.from('raffle_numbers').select('*').order('number', { ascending: true }).range(1000, 1999),
+            supabaseClient.from('settings').select('*').eq('id', 'general').single(),
+            supabaseClient.from('draws').select('*').order('drawn_at', { ascending: false })
           ]);
           if (dbParts) {
             parts = dbParts;
@@ -586,6 +625,23 @@
           if (dbNums.length > 0) {
             nums = dbNums;
             localStorage.setItem(APP_STORAGE.numbers, JSON.stringify(nums));
+          }
+          if (dbSettings) {
+            settings = {
+              ...settings,
+              pixKey: dbSettings.pix_key ?? settings.pixKey,
+              pixName: dbSettings.pix_name ?? settings.pixName,
+              pixType: dbSettings.pix_type ?? settings.pixType,
+              pixInstructions: dbSettings.pix_instructions ?? settings.pixInstructions,
+              adminEmail: dbSettings.admin_email ?? settings.adminEmail,
+              reservationTimeoutMinutes: dbSettings.reservation_timeout_minutes ?? settings.reservationTimeoutMinutes,
+              ticketPrice: dbSettings.ticket_price ? Number(dbSettings.ticket_price) : settings.ticketPrice,
+              salesPaused: Boolean(dbSettings.sales_paused)
+            };
+            localStorage.setItem(APP_STORAGE.settings, JSON.stringify(settings));
+          }
+          if (dbDraws) {
+            localStorage.setItem(APP_STORAGE.draws, JSON.stringify(dbDraws));
           }
         } catch (e) {}
       }
@@ -638,6 +694,8 @@
       document.getElementById('cfg-supabase-key').value = settings.supabaseAnonKey || '';
 
       renderParticipantsTable();
+      updateSalesStatusUI();
+      renderDrawHistory();
     }
 
     // 3. TABELA DE PARTICIPANTES COM AÇÕES
@@ -814,7 +872,129 @@
       document.body.removeChild(a);
     }
 
+    // 4B. CONTROLE DE PAUSA DE VENDAS (MODO SORTEIO)
+    function updateSalesStatusUI() {
+      const settings = getStoredSettings();
+      const isPaused = Boolean(settings.salesPaused);
+      const badge = document.getElementById('sales-status-badge');
+      const desc = document.getElementById('sales-status-desc');
+      const btn = document.getElementById('btn-toggle-sales');
+
+      if (!badge || !desc || !btn) return;
+
+      if (isPaused) {
+        badge.textContent = '🔴 Vendas Pausadas (Sorteio)';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-red-100 text-red-700 border border-red-200';
+        desc.textContent = 'Novas compras estão bloqueadas no site para você sortear com segurança.';
+        btn.innerHTML = '<span>▶️ Reabrir Vendas</span>';
+        btn.className = 'px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider shadow-sm transition-all flex items-center justify-center gap-2 shrink-0';
+      } else {
+        badge.textContent = '🟢 Vendas Abertas';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-200';
+        desc.textContent = 'O site está aceitando novas reservas normalmente.';
+        btn.innerHTML = '<span>⏸️ Pausar Vendas para Sorteio</span>';
+        btn.className = 'px-5 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black uppercase tracking-wider shadow-sm transition-all flex items-center justify-center gap-2 shrink-0';
+      }
+    }
+
+    async function toggleSalesPaused() {
+      const settings = getStoredSettings();
+      const nextPaused = !Boolean(settings.salesPaused);
+      const msg = nextPaused
+        ? 'Deseja PAUSAR as vendas agora? Ninguém conseguirá escolher números ou gerar novos Pix enquanto estiver pausado.'
+        : 'Deseja REABRIR as vendas no site?';
+
+      if (!confirm(msg)) return;
+
+      const btn = document.getElementById('btn-toggle-sales');
+      if (btn) btn.disabled = true;
+
+      settings.salesPaused = nextPaused;
+      localStorage.setItem(APP_STORAGE.settings, JSON.stringify(settings));
+      updateSalesStatusUI();
+
+      if (supabaseClient) {
+        try {
+          const { error } = await supabaseClient.from('settings').upsert({
+            id: 'general',
+            pix_key: settings.pixKey,
+            pix_name: settings.pixName,
+            pix_type: settings.pixType,
+            pix_instructions: settings.pixInstructions,
+            admin_email: settings.adminEmail,
+            reservation_timeout_minutes: settings.reservationTimeoutMinutes,
+            ticket_price: settings.ticketPrice,
+            sales_paused: nextPaused,
+            updated_at: new Date().toISOString()
+          });
+          if (error) {
+            alert(`⚠️ Status salvo localmente, mas o Supabase retornou erro: ${error.message}\n\nSe for erro de coluna inexistente, rode no SQL Editor do Supabase:\nALTER TABLE public.settings ADD COLUMN IF NOT EXISTS sales_paused BOOLEAN NOT NULL DEFAULT FALSE;`);
+          }
+        } catch (e) {}
+      }
+
+      if (btn) btn.disabled = false;
+    }
+
     // 5. SORTEIO OFICIAL AUDITÁVEL
+    function renderDrawHistory() {
+      const listEl = document.getElementById('draw-history-list');
+      if (!listEl) return;
+      const draws = getStoredDraws();
+
+      if (!draws || draws.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-zinc-400 text-center py-4">Nenhum sorteio realizado ainda.</p>';
+        return;
+      }
+
+      listEl.innerHTML = draws.map((d, idx) => {
+        const dt = new Date(d.drawn_at || Date.now()).toLocaleString('pt-BR');
+        return `
+          <div class="p-4 rounded-2xl border ${idx === 0 ? 'bg-emerald-50/70 border-emerald-200' : 'bg-zinc-50 border-zinc-200'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-xl bg-zinc-900 text-emerald-400 font-mono font-black text-lg flex items-center justify-center shrink-0">
+                ${d.winning_formatted || String(d.winning_number).padStart(3, '0')}
+              </div>
+              <div>
+                <div class="text-sm font-extrabold text-zinc-900">${d.winner_name}</div>
+                <div class="text-xs text-zinc-600 font-mono">${d.winner_phone}${d.notes ? ' • ' + d.notes : ''}</div>
+              </div>
+            </div>
+            <div class="text-left sm:text-right text-[11px] text-zinc-500">
+              <div class="font-bold text-zinc-700">${d.total_eligible_numbers || '-'} cotas concorrendo</div>
+              <div>${dt}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function saveDrawRecord(winner, totalEligible) {
+      const record = {
+        winning_number: winner.number,
+        winning_formatted: String(winner.number).padStart(3, '0'),
+        winner_name: winner.participant.name,
+        winner_phone: winner.participant.phone,
+        participant_id: winner.participant.id || null,
+        drawn_at: new Date().toISOString(),
+        total_eligible_numbers: totalEligible,
+        notes: `Bilhete: ${winner.participant.code}`
+      };
+
+      const draws = getStoredDraws();
+      draws.unshift(record);
+      localStorage.setItem(APP_STORAGE.draws, JSON.stringify(draws));
+
+      if (supabaseClient) {
+        try {
+          await supabaseClient.from('draws').insert([record]);
+        } catch (e) {}
+      }
+
+      document.getElementById('winner-saved-badge')?.classList.remove('hidden');
+      renderDrawHistory();
+    }
+
     function triggerDraw() {
       const parts = getStoredParticipants().filter(p => p.payment_status === 'confirmado');
       const allConfirmedNumbers = [];
@@ -836,6 +1016,7 @@
 
       drawBtn.disabled = true;
       winnerCard.classList.add('hidden');
+      document.getElementById('winner-saved-badge')?.classList.add('hidden');
 
       let counter = 0;
       const interval = setInterval(() => {
@@ -856,6 +1037,8 @@
           document.getElementById('winner-phone').textContent = winner.participant.phone;
           document.getElementById('winner-code').textContent = `Código Bilhete: ${winner.participant.code}`;
           winnerCard.classList.remove('hidden');
+
+          saveDrawRecord(winner, allConfirmedNumbers.length);
 
           if (window.confetti) {
             window.confetti({ particleCount: 150, spread: 90, origin: { y: 0.5 } });
@@ -930,6 +1113,9 @@
 
       // Sorteio
       document.getElementById('btn-trigger-draw')?.addEventListener('click', triggerDraw);
+
+      // Pausar / Reabrir Vendas
+      document.getElementById('btn-toggle-sales')?.addEventListener('click', toggleSalesPaused);
 
       // Testar Conexão Supabase
       document.getElementById('btn-test-supabase')?.addEventListener('click', async () => {
@@ -1014,6 +1200,7 @@
               admin_email: settings.adminEmail,
               reservation_timeout_minutes: settings.reservationTimeoutMinutes,
               ticket_price: settings.ticketPrice,
+              sales_paused: Boolean(settings.salesPaused),
               updated_at: new Date().toISOString()
             });
           } catch (e) {}
